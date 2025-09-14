@@ -1,0 +1,9 @@
+# Virtual env
+.venv
+.modal_ft
+
+# Python
+__pycache__
+
+# Mac
+.DS_STORE
