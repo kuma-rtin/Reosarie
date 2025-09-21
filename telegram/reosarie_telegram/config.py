@@ -20,10 +20,12 @@ class BotConfig(BaseSettings):
     # Paths
     temp_dir: Path = Field(default=Path("./temp"), alias="TEMP_DIR")
     logs_dir: Path = Field(default=Path("./logs"), alias="LOGS_DIR")
-    dictionary_path: Path = Field(default=Path("./data/dialect_dictionary.json"), alias="DICTIONARY_PATH")
+    dictionary_path: Path = Field(
+        default=Path("./data/dialect_dictionary.json"), alias="DICTIONARY_PATH"
+    )
 
     # Processing settings
-    max_file_isze: int = Field(default=10, alias="MAX_FILE_SIZE") # Max file size in MB
+    max_file_isze: int = Field(default=10, alias="MAX_FILE_SIZE")  # Max file size in MB
     max_audio_duration: int = Field(default=300, alias="MAX_AUDIO_DURATION")
     chunk_length: int = Field(default=30, alias="CHUNK_LENGTH")
 

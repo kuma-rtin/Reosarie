@@ -5,8 +5,10 @@ from typing import Dict, Optional
 from datetime import datetime
 from enum import Enum
 
+
 class ProcessingStatus(Enum):
     """Status of audio processing."""
+
     PENDING = "pending"
     PROCESSING = "processing"
     COMPLETED = "completed"

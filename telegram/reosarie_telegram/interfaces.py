@@ -5,6 +5,7 @@ from typing import Dict, Optional, List
 import numpy as np
 from pathlib import Path
 
+
 class ITranscriptionService(ABC):
     """Interface for transcription services."""
 

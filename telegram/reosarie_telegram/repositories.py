@@ -8,6 +8,7 @@ import aiofiles
 from .logging_config import logger
 from .interfaces import IDictionaryRepository
 
+
 class JsonDictionaryRepository(IDictionaryRepository):
     """JSON-based implementation of dialect dictionary repository."""
 
@@ -24,7 +25,7 @@ class JsonDictionaryRepository(IDictionaryRepository):
     async def initialize(self) -> None:
         """Load dictionary into memory for faster access."""
         try:
-            async with aiofiles.open(self.dictionary_path, 'r', encoding='utf-8') as f:
+            async with aiofiles.open(self.dictionary_path, "r", encoding="utf-8") as f:
                 content = await f.read()
                 self._cache = json.loads(content)
             logger.info(f"Loaded {len(self._cache)} entries from dictionary")

@@ -9,6 +9,7 @@ from .audio_processor import WhisperAudioProcessor
 from .transcription_service import WhisperTranscriptionService
 from .bot_handlers import TranscriptionBot
 
+
 async def initialize_services(config: BotConfig):
     """Initialize all services with dependency injection."""
     dictionary_repo = JsonDictionaryRepository(config.dictionary_path)
@@ -17,11 +18,11 @@ async def initialize_services(config: BotConfig):
     audio_processor = WhisperAudioProcessor(config)
 
     transcription_service = WhisperTranscriptionService(
-        config=config,
-        dictionary_repo=dictionary_repo
+        config=config, dictionary_repo=dictionary_repo
     )
 
     return transcription_service, audio_processor
+
 
 def main():
     """Main function to run the bot."""
@@ -42,7 +43,7 @@ def main():
         bot = TranscriptionBot(
             config=config,
             transcription_service=transcription_service,
-            audio_processor=audio_processor
+            audio_processor=audio_processor,
         )
 
         logger.info("Bot initialized successfully. Starting...")
@@ -53,6 +54,7 @@ def main():
     except Exception as e:
         logger.error("Fatal error: %s", e)
         raise
+
 
 if __name__ == "__main__":
     main()

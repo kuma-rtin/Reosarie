@@ -39,22 +39,18 @@ class WhisperAudioProcessor(IAudioProcessor):
         """
         try:
             # Convert to WAV if necessary
-            if file_path.suffix.lower() not in ['.wav', '.flac']:
+            if file_path.suffix.lower() not in [".wav", ".flac"]:
                 file_path = await self._convert_to_wav(file_path)
 
             # Load and resample audio
-            audio, sr = librosa.load(
-                file_path,
-                sr=self.target_sample_rate,
-                mono=True
-            )
+            audio, sr = librosa.load(file_path, sr=self.target_sample_rate, mono=True)
 
             # Normalize audio
             audio = self._normalize_audio(audio)
 
             # Remove silence
             audio = self._trim_silence(audio)
-            
+
             return audio
 
         except Exception as e:
@@ -73,7 +69,9 @@ class WhisperAudioProcessor(IAudioProcessor):
         """
         try:
             # Check file size
-            if file_path.stat().st_size > self.config.max_file_isze * 1024 * 1024: # Max size in MB
+            if (
+                file_path.stat().st_size > self.config.max_file_isze * 1024 * 1024
+            ):  # Max size in MB
                 logger.warning("Audio file too large")
                 return False
 
@@ -91,12 +89,12 @@ class WhisperAudioProcessor(IAudioProcessor):
 
     async def _convert_to_wav(self, file_path: Path) -> Path:
         """Convert audio file to WAV format."""
-        output_path = file_path.with_suffix('.wav')
+        output_path = file_path.with_suffix(".wav")
 
         audio = AudioSegment.from_file(file_path)
         audio = audio.set_channels(1)  # Convert to mono
         audio = audio.set_frame_rate(self.target_sample_rate)
-        audio.export(output_path, format='wav')
+        audio.export(output_path, format="wav")
 
         return output_path
 

@@ -15,11 +15,7 @@ from .memory_utils import log_memory_usage
 class WhisperTranscriptionService(ITranscriptionService):
     """Whisper-based transcription service with dialect correction."""
 
-    def __init__(
-        self,
-        config: BotConfig,
-        dictionary_repo: IDictionaryRepository
-    ):
+    def __init__(self, config: BotConfig, dictionary_repo: IDictionaryRepository):
         """
         Initialize the transcription service.
 
@@ -37,8 +33,7 @@ class WhisperTranscriptionService(ITranscriptionService):
         try:
             self.processor = WhisperProcessor.from_pretrained(self.config.model_name)
             self.model = WhisperForConditionalGeneration.from_pretrained(
-                self.config.model_name,
-                device_map="auto"
+                self.config.model_name, device_map="auto"
             )
             self.device = self.model.device
             self.model.eval()
@@ -64,21 +59,16 @@ class WhisperTranscriptionService(ITranscriptionService):
             audio_data,
             sampling_rate=sample_rate,
             return_attention_mask=True,
-            return_tensors="pt"
+            return_tensors="pt",
         ).to(self.device)
 
         # Generate transcription
         with torch.no_grad():
-            predicted_ids = self.model.generate(
-                **inp,
-                task="transcribe",
-                language="de"
-            )
+            predicted_ids = self.model.generate(**inp, task="transcribe", language="de")
 
         # Decode transcription
         transcription = self.processor.batch_decode(
-            predicted_ids,
-            skip_special_tokens=True
+            predicted_ids, skip_special_tokens=True
         )[0]
 
         # Apply post-processing and corrections
@@ -101,19 +91,16 @@ class WhisperTranscriptionService(ITranscriptionService):
 
         # Look up potential corrections
         # TODO this will not work properly yet, as Whisper will likely
-        # not transcribe dialectal expressions such as 'luogo' or 
+        # not transcribe dialectal expressions such as 'luogo' or
         # 'güxlo' but instead output gibberish.
         corrections = await self.dictionary_repo.bulk_lookup(words)
 
         # Apply corrections
         corrected_text = text
         for dialect_word, standard_word in corrections.items():
-            pattern = r'\b' + re.escape(dialect_word) + r'\b'
+            pattern = r"\b" + re.escape(dialect_word) + r"\b"
             corrected_text = re.sub(
-                pattern,
-                standard_word,
-                corrected_text,
-                flags=re.IGNORECASE
+                pattern, standard_word, corrected_text, flags=re.IGNORECASE
             )
 
         # Apply additional post-processing rules
@@ -124,7 +111,7 @@ class WhisperTranscriptionService(ITranscriptionService):
     def _tokenize(self, text: str) -> List[str]:
         """Tokenize text into words."""
         # Remove punctuation for lookup
-        words = re.findall(r'\b\w+\b', text.lower())
+        words = re.findall(r"\b\w+\b", text.lower())
         return words
 
     def _apply_post_processing_rules(self, text: str) -> str:
@@ -138,13 +125,13 @@ class WhisperTranscriptionService(ITranscriptionService):
             Processed text
         """
         # Capitalize first letter of sentences
-        text = '. '.join(s.capitalize() for s in text.split('. '))
+        text = ". ".join(s.capitalize() for s in text.split(". "))
 
         # Fix common German-specific issues
         text = self._fix_german_spelling(text)
 
         # Remove duplicate spaces
-        text = re.sub(r'\s+', ' ', text)
+        text = re.sub(r"\s+", " ", text)
 
         return text.strip()
 
