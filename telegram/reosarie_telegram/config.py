@@ -1,0 +1,39 @@
+"""Configuration management for the Telegram Dialect Transcription Bot."""
+
+from pathlib import Path
+from pydantic import Field
+from pydantic_settings import BaseSettings
+
+
+class BotConfig(BaseSettings):
+    """Bot configuration settings."""
+
+    telegram_token: str = Field(alias="TELEGRAM_BOT_TOKEN")
+    hf_token: str = Field(alias="HF_TOKEN")
+
+    # Model
+    model_name: str = Field(default="openai/whisper-small", alias="MODEL_NAME")
+    sample_rate: int = Field(default=16000, alias="SAMPLE_RATE")
+    language: str = Field(default="de", alias="LANGUAGE")
+    task: str = Field(default="transcribe", alias="TASK")
+
+    # Paths
+    temp_dir: Path = Field(default=Path("./temp"), alias="TEMP_DIR")
+    logs_dir: Path = Field(default=Path("./logs"), alias="LOGS_DIR")
+    dictionary_path: Path = Field(default=Path("./data/dialect_dictionary.json"), alias="DICTIONARY_PATH")
+
+    # Processing settings
+    max_file_isze: int = Field(default=10, alias="MAX_FILE_SIZE") # Max file size in MB
+    max_audio_duration: int = Field(default=300, alias="MAX_AUDIO_DURATION")
+    chunk_length: int = Field(default=30, alias="CHUNK_LENGTH")
+
+    # Logging
+    log_level: str = Field(default="INFO", alias="LOG_LEVEL")
+    log_rotation: str = Field(default="10 MB", alias="LOG_ROTATION")
+    log_retention: str = Field(default="1 week", alias="LOG_RETENTION")
+    log_compression: str = Field(default="zip", alias="LOG_COMPRESSION")
+
+    class Config:
+        env_file = ".env"
+        env_file_encoding = "utf-8"
+        case_sensitive = False

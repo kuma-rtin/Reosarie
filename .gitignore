@@ -2,8 +2,15 @@
 .venv
 .modal_ft
 
+# env
+.env
+
 # Python
 __pycache__
 
 # Mac
 .DS_STORE
+
+# temporary storage and logs
+telegram/temp
+telegram/logs
