@@ -9,6 +9,8 @@ To start the fine-tuning process, run with Modal directly (from within the `mode
 modal run --detach -m fine_tune.train
 ```
 
+A web endpoint where you can monitor the training progress with tensorboard will be available at `https://{modal_account_name}--{config.modal.app_name}-monitor-dev.modal.run/`.
+
 ## Project Structure
 
 ```

@@ -1,7 +1,7 @@
 """
 Fine-tune Whisper on Swiss German using LoRA and 8-bit quantization with Modal.
 
-Run this script with `modal run--detach  -m scripts/` to start the fine-tuning process.
+Run this script with `modal run --detach -m model_training.train` to start the fine-tuning process.
 """
 
 import modal
@@ -117,12 +117,17 @@ def finetune() -> None:
         decoder_start_token_id=model.config.decoder_start_token_id,
     )
 
+    # Filter config.training to only include valid Seq2SeqTrainingArguments parameters
+    training_kwargs = {
+        k: v
+        for k, v in config.training.__dict__.items()
+        if k in Seq2SeqTrainingArguments.__init__.__code__.co_varnames
+    }
+
     training_args = Seq2SeqTrainingArguments(
         output_dir=str(config.modal.output_dir),
-        report_to=config.training.report_to,
         logging_dir=str(config.modal.log_dir),
-        **config.training.__dict__,  # Unpack all training config
-        remove_unused_columns=config.training.remove_unused_columns,
+        **training_kwargs,
         label_names=["labels"],
     )
 
