@@ -16,7 +16,7 @@ A web endpoint where you can monitor the training progress with tensorboard will
 ```
 model_training/fine_tune/
 ├── __main__.py           # Entry point for the module when run with `python -m fine_tune`.
-├── train.py      # Main training orchestration script
+├── train.py              # Main training orchestration script
 ├── config.py             # Configuration management
 ├── data_loader.py        # Data loading and preprocessing utilities
 ├── model_loader.py       # Model loading and LoRA configuration
@@ -53,12 +53,14 @@ Model loading and LoRA configuration:
 Utility functions and classes:
 - **`DataCollatorSpeechSeq2SeqWithPadding`**: Custom data collator for speech-to-text tasks
 - **`normalize_text()`**: Text normalization function for Swiss German
+- **`EpochAwareEarlyStoppingCallback`**: Early stopping based on epoch count
 
 ### `trainer.py`
 Custom training functionality:
 - **`CustomWhisperTrainer`**: Extends `Seq2SeqTrainer` with BLEU metric evaluation
 - Handles evaluation for quantized models
 - Provides detailed evaluation logging
+- Supports evaluation of multiple datasets with prefixed metrics
 
 ### `train.py`
 Main training orchestration script:
@@ -103,15 +105,6 @@ To modify training parameters:
    modal run train.py
    ```
 
-## Key Features
-
-- **Modular Design**: Clean separation of concerns
-- **Type Hints**: Full type annotation for better code quality
-- **Configurable**: Easy parameter adjustment without code changes
-- **BLEU Evaluation**: Custom evaluation with BLEU metrics
-- **Error Handling**: Proper error handling and logging
-- **Modal Integration**: Optimized for Modal's serverless GPU platform
-
 ## Customization
 
 ### Adding New Datasets
@@ -125,23 +118,3 @@ To modify training parameters:
 ### Adjusting Training Parameters
 1. Update `TrainingConfig` in `config.py`
 2. No code changes needed in the main script
-
-## Benefits of This Structure
-
-1. **Maintainability**: Easy to understand and modify with clear separation of concerns
-2. **Reusability**: Components can be reused across projects (DataLoader, ModelLoader)
-3. **Testing**: Individual components can be tested separately
-4. **Modularity**: Clean architecture with dedicated classes for data and model handling
-5. **Documentation**: Self-documenting configuration and class-based organization
-6. **Version Control**: Changes to parameters and logic are tracked independently
-7. **Collaboration**: Team members can work on different components simultaneously
-8. **Extensibility**: Easy to add new data sources or model configurations
-
-## Next Steps
-
-Consider adding:
-- Configuration validation
-- Command-line argument parsing
-- Experiment tracking integration
-- Multiple configuration presets
-- Automated hyperparameter tuning

@@ -50,12 +50,21 @@ class SwissGermanDataLoader:
             lambda x: x["canton"] in self.config.data.target_cantons
         )
 
-        swiss_dial["test"] = swisstext21_test["train"]
+        swiss_dial["swisstext_test"] = swisstext21_test["train"]
         swiss_dial = swiss_dial.rename_column("transcription", "sentence")
         swiss_dial = swiss_dial.rename_column("path", "audio")
 
-        print("First element in 'test':", swiss_dial["test"][0])
+        # Select len(swisstext21_test) samples from spc test set for balanced evaluation
+        if len(spc["test"]) > len(swisstext21_test["train"]):
+            swiss_dial["spc_test"] = (
+                spc["test"]
+                .shuffle(seed=self.config.data.shuffle_seed)
+                .select(range(len(swisstext21_test["train"])))
+            )
+
         print("First element in 'train':", swiss_dial["train"][0])
+        print("First element in 'spc_test':", swiss_dial["spc_test"][0])
+        print("First element in 'swisstext_test':", swiss_dial["swisstext_test"][0])
 
         swiss_dial = swiss_dial.cast_column(
             "audio", Audio(sampling_rate=self.config.data.sampling_rate)
@@ -71,13 +80,6 @@ class SwissGermanDataLoader:
             stopping_strategy=self.config.data.interleave_stopping_strategy,
         )
 
-        swiss_dial["test"] = interleave_datasets(
-            [swiss_dial["test"], spc["test"]],
-            probabilities=self.config.data.interleave_probabilities,
-            seed=self.config.data.shuffle_seed,
-            stopping_strategy="first_exhausted",
-        )
-
         swiss_dial = swiss_dial.map(
             lambda x: {"sentence": normalize_text(x["sentence"])}
         )
@@ -85,12 +87,16 @@ class SwissGermanDataLoader:
         swiss_dial["train"] = swiss_dial["train"].shuffle(
             seed=self.config.data.shuffle_seed
         )
-        swiss_dial["test"] = swiss_dial["test"].shuffle(
+        swiss_dial["spc_test"] = swiss_dial["spc_test"].shuffle(
+            seed=self.config.data.shuffle_seed
+        )
+        swiss_dial["swisstext_test"] = swiss_dial["swisstext_test"].shuffle(
             seed=self.config.data.shuffle_seed
         )
 
         print("Total training samples:", len(swiss_dial["train"]))
-        print("Total test samples:", len(swiss_dial["test"]))
+        print("Total test samples (SPC):", len(swiss_dial["spc_test"]))
+        print("Total test samples (SwissText21):", len(swiss_dial["swisstext_test"]))
 
         return swiss_dial
 
@@ -117,8 +123,11 @@ class SwissGermanDataLoader:
             batch["labels"] = tokenizer(batch["sentence"]).input_ids
             return batch
 
-        return dataset.map(
-            prepare_dataset,
-            remove_columns=dataset.column_names["train"],
-            num_proc=self.config.data.num_proc,
-        )
+        for split in dataset.keys():
+            dataset[split] = dataset[split].map(
+                prepare_dataset,
+                remove_columns=dataset.column_names[split],
+                num_proc=self.config.data.num_proc,
+            )
+
+        return dataset

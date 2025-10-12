@@ -5,7 +5,8 @@ from typing import Dict, List
 import torch
 import evaluate
 from tqdm import tqdm
-from transformers import Seq2SeqTrainer
+from datasets import Dataset
+from transformers import Seq2SeqTrainer, WhisperProcessor
 
 
 class CustomWhisperTrainer(Seq2SeqTrainer):
@@ -15,13 +16,15 @@ class CustomWhisperTrainer(Seq2SeqTrainer):
 
     def __init__(
         self,
-        eval_dataset_for_bleu=None,
-        processor=None,
+        eval_dataset_for_bleu: Dataset = None,
+        additional_eval_datasets: Dict[str, Dataset] = None,
+        processor: WhisperProcessor = None,
         max_eval_length: int = 448,
         **kwargs,
     ) -> None:
         super().__init__(**kwargs)
         self.eval_dataset_for_bleu = eval_dataset_for_bleu
+        self.additional_eval_datasets = additional_eval_datasets
         self.processor = processor
         self.metric = evaluate.load("bleu")
         self.max_eval_length = max_eval_length
@@ -41,11 +44,36 @@ class CustomWhisperTrainer(Seq2SeqTrainer):
     def custom_evaluate(self) -> Dict[str, float]:
         print("Starting custom evaluation...")
         self.model.eval()
+
+        # Evaluate on the main eval dataset
+        results = self._custom_evaluate(self.eval_dataset_for_bleu)
+
+        # Evaluate on any additional datasets
+        if self.additional_eval_datasets:
+            for name, dataset in self.additional_eval_datasets.items():
+                print(f"Evaluating on additional dataset: {name}")
+                additional_results = self._custom_evaluate(dataset)
+                # Prefix the metric keys with the dataset name
+                prefixed_results = {
+                    f"{name}_{k}": v for k, v in additional_results.items()
+                }
+                results.update(prefixed_results)
+
+        # Log all metrics
+        self.log(results)
+        print("Evaluation BLEU scores")
+        for name, value in results.items():
+            print(f"  - {name}: {value:.4f}")
+
+        self.model.train()  # Switch back to training mode
+        return results
+
+    def _custom_evaluate(self, eval_dataset: Dataset) -> Dict[str, float]:
         predictions = []
         references = []
 
         # Create a simple dataloader
-        eval_dataloader = self.get_eval_dataloader(self.eval_dataset_for_bleu)
+        eval_dataloader = self.get_eval_dataloader(eval_dataset)
 
         with torch.no_grad():
             for batch in tqdm(eval_dataloader, desc="Custom Evaluation"):
@@ -82,10 +110,7 @@ class CustomWhisperTrainer(Seq2SeqTrainer):
         bleu = self.metric.compute(predictions=predictions, references=references)
         bleu = bleu["bleu"]
 
-        # Log the results
         metrics = {"eval_bleu": bleu}
-        self.log(metrics)
-        print(f"Evaluation BLEU: {bleu:.4f}")
 
         # Print some examples for debugging
         print("\nSample predictions vs references:")
@@ -94,5 +119,4 @@ class CustomWhisperTrainer(Seq2SeqTrainer):
             print(f"Ref:  {references[i]}")
             print("-" * 50)
 
-        self.model.train()  # Switch back to training mode
         return metrics
