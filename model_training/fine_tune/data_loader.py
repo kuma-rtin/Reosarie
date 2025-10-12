@@ -25,9 +25,7 @@ class SwissGermanDataLoader:
         Load and preprocess the SwissDial and SPC datasets.
         """
         spc_save_source = self.config.modal.data_dir / "SPC"
-        spc = load_dataset(
-            self.config.data.spc_source, split="train", cache_dir=spc_save_source
-        )
+        spc = load_dataset(self.config.data.spc_source, cache_dir=spc_save_source)
         spc = spc.remove_columns(
             [
                 "client_id",
@@ -67,10 +65,17 @@ class SwissGermanDataLoader:
         )
 
         swiss_dial["train"] = interleave_datasets(
-            [swiss_dial["train"], spc],
+            [swiss_dial["train"], spc["train"]],
             probabilities=self.config.data.interleave_probabilities,
             seed=self.config.data.shuffle_seed,
-            stopping_strategy="all_exhausted",
+            stopping_strategy=self.config.data.interleave_stopping_strategy,
+        )
+
+        swiss_dial["test"] = interleave_datasets(
+            [swiss_dial["test"], spc["test"]],
+            probabilities=self.config.data.interleave_probabilities,
+            seed=self.config.data.shuffle_seed,
+            stopping_strategy="first_exhausted",
         )
 
         swiss_dial = swiss_dial.map(
@@ -83,6 +88,9 @@ class SwissGermanDataLoader:
         swiss_dial["test"] = swiss_dial["test"].shuffle(
             seed=self.config.data.shuffle_seed
         )
+
+        print("Total training samples:", len(swiss_dial["train"]))
+        print("Total test samples:", len(swiss_dial["test"]))
 
         return swiss_dial
 

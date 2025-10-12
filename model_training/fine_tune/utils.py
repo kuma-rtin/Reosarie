@@ -5,6 +5,7 @@ from typing import Any, Dict, List, Union
 
 import torch
 import unidecode
+from transformers.trainer_callback import EarlyStoppingCallback
 
 
 @dataclass
@@ -63,3 +64,25 @@ def normalize_text(example: str) -> str:
             # we don't add them to our normalized sentence
             normalized += "".join([d for d in dec if d.isprintable()])
     return normalized
+
+
+class EpochAwareEarlyStoppingCallback(EarlyStoppingCallback):
+    """Early stopping callback that only activates after at least one epoch is completed."""
+
+    def __init__(
+        self, early_stopping_patience: int, early_stopping_threshold: float = 0.0
+    ):
+        super().__init__(early_stopping_patience, early_stopping_threshold)
+        self.first_epoch_completed = False
+
+    def on_evaluate(self, args, state, control, model=None, logs=None, **kwargs):
+        # Check if we've completed at least one epoch
+        if state.epoch >= 1.0 and not self.first_epoch_completed:
+            self.first_epoch_completed = True
+            print(
+                f"First epoch completed. Early stopping now active after {self.early_stopping_patience} evaluations without improvement."
+            )
+
+        # Only apply early stopping if we've completed at least one epoch
+        if self.first_epoch_completed:
+            super().on_evaluate(args, state, control, model, logs, **kwargs)

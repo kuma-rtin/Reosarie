@@ -78,9 +78,11 @@ def finetune() -> None:
         WhisperProcessor,
         Seq2SeqTrainingArguments,
     )
-    from transformers.trainer_callback import EarlyStoppingCallback
 
-    from .utils import DataCollatorSpeechSeq2SeqWithPadding
+    from .utils import (
+        DataCollatorSpeechSeq2SeqWithPadding,
+        EpochAwareEarlyStoppingCallback,
+    )
     from .trainer import CustomWhisperTrainer
     from .data_loader import SwissGermanDataLoader
     from .model_loader import WhisperModelLoader
@@ -141,7 +143,9 @@ def finetune() -> None:
         tokenizer=processor.feature_extractor,
         processor=processor,
         max_eval_length=config.training.max_eval_length,
-        callbacks=[EarlyStoppingCallback(config.training.early_stopping_patience)],
+        callbacks=[
+            EpochAwareEarlyStoppingCallback(config.training.early_stopping_patience)
+        ],
     )
     model.config.use_cache = False
 

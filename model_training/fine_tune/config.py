@@ -40,7 +40,12 @@ class DataConfig:
 
     # Data processing
     sampling_rate: int = 16_000
+    # Probabilities for interleaving SwissDial and SPC datasets, e.g., [0.3, 0.7]
+    # will result in 30% of samples from SwissDial and 70% from SPC
     interleave_probabilities: List[float] = None
+    interleave_stopping_strategy: str = (
+        "all_exhausted"  # Only stop when both datasets are exhausted
+    )
     shuffle_seed: int = 42
     num_proc: int = 16
 
@@ -76,7 +81,7 @@ class TrainingConfig:
 
     # Logging and evaluation
     logging_strategy: str = "steps"
-    logging_steps: int = 1000
+    logging_steps: int = 250
     eval_strategy: str = "steps"
     eval_steps: int = 500
 
@@ -94,10 +99,10 @@ class TrainingConfig:
     hub_strategy: str = "end"
 
     # Early stopping
-    early_stopping_patience: int = 4
+    early_stopping_patience: int = 3
 
     # Other
-    remove_unused_columns: bool = False
+    remove_unused_columns: bool = False  # required as the PeftModel forward doesn't have the signature of the wrapped model's forward
     report_to: List[str] = None
 
     def __post_init__(self):
