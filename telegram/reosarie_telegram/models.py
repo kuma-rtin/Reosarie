@@ -24,7 +24,7 @@ class TranscriptionResult:
     corrections: Dict[str, str]
     confidence: Optional[float] = None
     processing_time: Optional[float] = None
-    timestamp: datetime = None
+    timestamp: datetime | None = None
 
     def __post_init__(self):
         if self.timestamp is None:
@@ -40,7 +40,7 @@ class AudioMetadata:
     duration: Optional[int]
     file_size: int
     mime_type: Optional[str]
-    timestamp: datetime = None
+    timestamp: datetime | None = None
 
     def __post_init__(self):
         if self.timestamp is None:

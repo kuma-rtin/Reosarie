@@ -8,8 +8,8 @@ from pydantic_settings import BaseSettings
 class BotConfig(BaseSettings):
     """Bot configuration settings."""
 
-    telegram_token: str = Field(alias="TELEGRAM_BOT_TOKEN")
-    hf_token: str = Field(alias="HF_TOKEN")
+    telegram_token: str = Field(..., alias="TELEGRAM_BOT_TOKEN")
+    hf_token: str = Field(..., alias="HF_TOKEN")
 
     # Model
     model_name: str = Field(default="openai/whisper-small", alias="MODEL_NAME")

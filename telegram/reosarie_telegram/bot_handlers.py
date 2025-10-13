@@ -1,6 +1,6 @@
 """Telegram bot handlers and main bot logic."""
 
-from typing import Literal
+from typing import Literal, Callable, Coroutine, Any
 from pathlib import Path
 import time
 
@@ -59,7 +59,7 @@ class TranscriptionBot:
             "/help - Hilfe anzeigen\n"
             "/status - Bot-Status prüfen"
         )
-        await update.message.reply_text(welcome_message, parse_mode="Markdown")
+        await update.message.reply_text(welcome_message, parse_mode="Markdown")  # type: ignore - message is not None here
 
     async def help_command(
         self, update: Update, context: ContextTypes.DEFAULT_TYPE
@@ -72,7 +72,7 @@ class TranscriptionBot:
             "2. Sende sie an den Bot\n"
             "3. Warte auf die Transkription"
         )
-        await update.message.reply_text(help_text, parse_mode="Markdown")
+        await update.message.reply_text(help_text, parse_mode="Markdown")  # type: ignore - message is not None here
 
     async def about_command(
         self, update: Update, context: ContextTypes.DEFAULT_TYPE
@@ -85,7 +85,7 @@ class TranscriptionBot:
             f"Max. Dauer: {self.config.max_audio_duration}s\n"
             "System: Online"
         )
-        await update.message.reply_text(status, parse_mode="Markdown")
+        await update.message.reply_text(status, parse_mode="Markdown")  # type: ignore - message is not None here
 
     async def handle_voice(
         self, update: Update, context: ContextTypes.DEFAULT_TYPE
@@ -115,14 +115,16 @@ class TranscriptionBot:
         context: ContextTypes.DEFAULT_TYPE,
         *,
         kind: Literal["voice", "audio"],
-        downloader: callable,
+        downloader: Callable[
+            [Message, ContextTypes.DEFAULT_TYPE], Coroutine[Any, Any, Path]
+        ],
     ) -> None:
         """Shared handler for voice and audio messages."""
         message = update.message
-        processing_msg = await message.reply_text("🔄 I beô dra...")
+        processing_msg = await message.reply_text("🔄 I beô dra...")  # type: ignore - message is not None here
 
         try:
-            file_path = await downloader(message, context)
+            file_path = await downloader(message, context)  # type: ignore - message is not None here
 
             if not await self.audio_processor.validate_audio(file_path):
                 await processing_msg.edit_text(
@@ -135,7 +137,7 @@ class TranscriptionBot:
 
             metadata = AudioMetadata(
                 file_id=media.file_id,
-                user_id=message.from_user.id,
+                user_id=message.from_user.id,  # type: ignore - message is not None here
                 duration=media.duration,
                 file_size=media.file_size,
                 mime_type=media.mime_type,
@@ -143,7 +145,7 @@ class TranscriptionBot:
 
             result = await self._process_transcription(file_path, metadata)
 
-            await self._send_transcription_result(message, result)
+            await self._send_transcription_result(message, result)  # type: ignore - message is not None here
 
             # Clean up
             file_path.unlink(missing_ok=True)
@@ -157,7 +159,7 @@ class TranscriptionBot:
         self, message: Message, context: ContextTypes.DEFAULT_TYPE
     ) -> Path:
         """Download voice message to temporary file."""
-        file = await context.bot.get_file(message.voice.file_id)
+        file = await context.bot.get_file(message.voice.file_id)  # type: ignore - voice is not None here
         file_path = self.config.temp_dir / f"voice_{message.message_id}.ogg"
         await file.download_to_drive(file_path)
         return file_path
@@ -166,9 +168,9 @@ class TranscriptionBot:
         self, message: Message, context: ContextTypes.DEFAULT_TYPE
     ) -> Path:
         """Download audio file to temporary file."""
-        file = await context.bot.get_file(message.audio.file_id)
+        file = await context.bot.get_file(message.audio.file_id)  # type: ignore - message is not None here
         file_extension = (
-            message.audio.file_name.split(".")[-1] if message.audio.file_name else "mp3"
+            message.audio.file_name.split(".")[-1] if message.audio.file_name else "mp3"  # type: ignore - message is not None here
         )
         file_path = (
             self.config.temp_dir / f"audio_{message.message_id}.{file_extension}"

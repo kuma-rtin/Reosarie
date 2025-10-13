@@ -26,7 +26,7 @@ async def initialize_services(config: BotConfig):
 
 def main():
     """Main function to run the bot."""
-    config = BotConfig()
+    config = BotConfig()  # type: ignore # Pydantic settings instance, missing attributes are set via environment variables
 
     setup_logging(config)
 
