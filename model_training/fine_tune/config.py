@@ -117,7 +117,7 @@ class ModalConfig:
     app_name: str = "fine-tune-whisper"
     python_version: str = "3.12"
     gpu: str = "A10g"
-    timeout: int = 7200
+    timeout: int = 24 * 60 * 60  # 24 hours
     volume_name: str = "ft-data"
     vol_mount_path: Path = Path("/vol")
 
