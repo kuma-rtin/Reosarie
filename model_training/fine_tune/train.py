@@ -82,6 +82,7 @@ def finetune() -> None:
     from .utils import (
         DataCollatorSpeechSeq2SeqWithPadding,
         EpochAwareEarlyStoppingCallback,
+        BestModelCheckpointCallback,
     )
     from .trainer import CustomWhisperTrainer
     from .data_loader import SwissGermanDataLoader
@@ -145,7 +146,13 @@ def finetune() -> None:
         processor=processor,
         max_eval_length=config.training.max_eval_length,
         callbacks=[
-            EpochAwareEarlyStoppingCallback(config.training.early_stopping_patience)
+            EpochAwareEarlyStoppingCallback(config.training.early_stopping_patience),
+            BestModelCheckpointCallback(
+                eval_dataset_name="swisstext21",
+                metric_name="eval_bleu",
+                checkpoint_dir="best_swisstext21_checkpoints",
+                mode="max",
+            ),
         ],
     )
     model.config.use_cache = False
