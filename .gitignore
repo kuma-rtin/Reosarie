@@ -14,3 +14,9 @@ __pycache__
 # temporary storage and logs
 telegram/temp
 telegram/logs
+
+# Model files
+models/
+
+# Logs
+logs/
