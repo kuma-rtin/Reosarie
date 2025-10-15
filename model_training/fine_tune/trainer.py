@@ -27,6 +27,7 @@ class CustomWhisperTrainer(Seq2SeqTrainer):
         self.additional_eval_datasets = additional_eval_datasets
         self.processor = processor
         self.metric = evaluate.load("bleu")
+        self.metric_name = self.metric.name  # "bleu"
         self.max_eval_length = max_eval_length
 
     def evaluate(
@@ -42,6 +43,11 @@ class CustomWhisperTrainer(Seq2SeqTrainer):
             return {"eval_loss": 0.0}
 
     def custom_evaluate(self) -> Dict[str, float]:
+        """
+        Custom evaluation loop to compute BLEU on the main eval dataset and any additional datasets.
+        Will create metrics with dataset name prefixes for additional datasets (e.g., "{dataset_name}_eval_bleu")
+        """
+
         print("Starting custom evaluation...")
         self.model.eval()
 
@@ -110,7 +116,7 @@ class CustomWhisperTrainer(Seq2SeqTrainer):
         bleu = self.metric.compute(predictions=predictions, references=references)
         bleu = bleu["bleu"]
 
-        metrics = {"eval_bleu": bleu}
+        metrics = {f"eval_{self.metric_name}": bleu}
 
         # Print some examples for debugging
         print("\nSample predictions vs references:")
