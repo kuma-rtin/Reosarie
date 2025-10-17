@@ -1,0 +1,32 @@
+services:
+  telegram-bot:
+    build:
+      context: ./telegram-bot
+      dockerfile: Dockerfile
+    env_file:
+      - ./telegram-bot/.env
+    depends_on:
+      transcription-service:
+        condition: service_healthy
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./telegram-bot:/app  # Mount local folder to /app in container for development
+
+  transcription-service:
+    build:
+      context: .
+      dockerfile: ./transcription-service/Dockerfile
+    env_file:
+      - ./transcription-service/.env
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health').read()"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    volumes:
+      - ./transcription-service:/app  # Mount local folder to /app in container
+      - ./data:/app/data  # Mount data folder

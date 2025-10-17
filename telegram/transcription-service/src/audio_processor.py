@@ -8,18 +8,18 @@ from pydub import AudioSegment
 
 from .logging_config import logger
 from .interfaces import IAudioProcessor
-from .config import BotConfig
+from .config import ServiceConfig
 
 
 class WhisperAudioProcessor(IAudioProcessor):
     """Audio processor optimized for Whisper model requirements."""
 
-    def __init__(self, config: BotConfig):
+    def __init__(self, config: ServiceConfig):
         """
         Initialize the audio processor.
 
         Args:
-            config: Bot configuration
+            config: Service configuration
         """
         self.config = config
         self.target_sample_rate = config.sample_rate

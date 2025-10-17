@@ -7,7 +7,7 @@ import torch
 from transformers import WhisperProcessor, WhisperForConditionalGeneration
 
 from .interfaces import ITranscriptionService, IDictionaryRepository
-from .config import BotConfig
+from .config import ServiceConfig
 from .logging_config import logger
 from .memory_utils import log_memory_usage
 
@@ -15,12 +15,12 @@ from .memory_utils import log_memory_usage
 class WhisperTranscriptionService(ITranscriptionService):
     """Whisper-based transcription service with dialect correction."""
 
-    def __init__(self, config: BotConfig, dictionary_repo: IDictionaryRepository):
+    def __init__(self, config: ServiceConfig, dictionary_repo: IDictionaryRepository):
         """
         Initialize the transcription service.
 
         Args:
-            config: Bot configuration
+            config: Service configuration
             dictionary_repo: Dictionary repository for dialect lookups
         """
         self.config = config

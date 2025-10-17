@@ -15,8 +15,9 @@ from telegram.ext import (
 
 from .logging_config import logger
 from .config import BotConfig
-from .interfaces import ITranscriptionService, IAudioProcessor
-from .models import AudioMetadata, TranscriptionResult
+from .api_client import TranscriptionServiceClient
+from .models import AudioMetadata, TranscriptionResponse
+from .audio_utils import validate_audio
 
 
 class TranscriptionBot:
@@ -25,8 +26,7 @@ class TranscriptionBot:
     def __init__(
         self,
         config: BotConfig,
-        transcription_service: ITranscriptionService,
-        audio_processor: IAudioProcessor,
+        transcription_service: TranscriptionServiceClient,
     ):
         """
         Initialize the Telegram bot.
@@ -34,11 +34,10 @@ class TranscriptionBot:
         Args:
             config: Bot configuration
             transcription_service: Service for transcription
-            audio_processor: Service for audio processing
         """
         self.config = config
         self.transcription_service = transcription_service
-        self.audio_processor = audio_processor
+        self.model_name = transcription_service.get_model_name()
 
         # Ensure directories exist
         config.temp_dir.mkdir(parents=True, exist_ok=True)
@@ -80,7 +79,7 @@ class TranscriptionBot:
         """Handle /about command."""
         status = (
             "✅ *Übr mi:*\n\n"
-            f"Model: `{self.config.model_name}`\n"
+            f"Model: `{self.model_name}`\n"
             f"Sprache: Deutsch\n"
             f"Max. Dauer: {self.config.max_audio_duration}s\n"
             "System: Online"
@@ -126,7 +125,7 @@ class TranscriptionBot:
         try:
             file_path = await downloader(message, context)  # type: ignore - message is not None here
 
-            if not await self.audio_processor.validate_audio(file_path):
+            if not validate_audio(file_path):
                 await processing_msg.edit_text(
                     "⚠️ Audio-Datei ischt z'groß odr z'lang. "
                     f"Max: {self.config.max_audio_duration}s"
@@ -180,38 +179,27 @@ class TranscriptionBot:
 
     async def _process_transcription(
         self, file_path: Path, metadata: AudioMetadata
-    ) -> TranscriptionResult:
+    ) -> TranscriptionResponse:
         """Process audio file and generate transcription."""
         start_time = time.time()
 
-        audio_data = await self.audio_processor.process_audio_file(file_path)
+        result = self.transcription_service.transcribe_audio(file_path)
 
-        transcribed_text = await self.transcription_service.transcribe(
-            audio_data, self.config.sample_rate
-        )
-
-        processing_time = time.time() - start_time
-
-        result = TranscriptionResult(
-            text=transcribed_text,
-            original_text=transcribed_text,
-            corrections={},  # TODO
-            processing_time=processing_time,
-        )
+        result.processing_time = time.time() - start_time
 
         logger.info(
-            f"Processed audio from user {metadata.user_id} in {processing_time:.2f}s"
+            f"Processed audio from user {metadata.user_id} in {result.processing_time:.2f}s"
         )
 
         return result
 
     async def _send_transcription_result(
-        self, message: Message, result: TranscriptionResult
+        self, message: Message, result: TranscriptionResponse
     ) -> None:
         """Send transcription result to user."""
         response = (
             "📝 *Uf Hohdütsch:*\n\n"
-            f"{result.text}\n\n"
+            f"{result.transcription}\n\n"
             f"⏱️ _Verarbeitet in {result.processing_time:.1f}s_"
         )
 
@@ -224,7 +212,7 @@ class TranscriptionBot:
     def run(self) -> None:
         """Start the bot."""
         # Create application
-        application = Application.builder().token(self.config.telegram_token).build()
+        application = Application.builder().token(self.config.bot_token).build()
 
         # Add post_init callback for startup message
         application.post_init = self._post_init

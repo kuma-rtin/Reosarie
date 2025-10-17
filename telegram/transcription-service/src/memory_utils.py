@@ -1,4 +1,4 @@
-"""Memory monitoring utilities for the Reosarie Telegram bot."""
+"""Memory monitoring utilities for the Transcription Service."""
 
 import torch
 import psutil

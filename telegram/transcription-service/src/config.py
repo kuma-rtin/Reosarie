@@ -1,14 +1,13 @@
-"""Configuration management for the Telegram Dialect Transcription Bot."""
+"""Configuration management for the Transcription Service."""
 
 from pathlib import Path
 from pydantic import Field
 from pydantic_settings import BaseSettings
 
 
-class BotConfig(BaseSettings):
-    """Bot configuration settings."""
+class ServiceConfig(BaseSettings):
+    """Service configuration settings."""
 
-    telegram_token: str = Field(..., alias="TELEGRAM_BOT_TOKEN")
     hf_token: str = Field(..., alias="HF_TOKEN")
 
     # Model
@@ -34,6 +33,10 @@ class BotConfig(BaseSettings):
     log_rotation: str = Field(default="10 MB", alias="LOG_ROTATION")
     log_retention: str = Field(default="1 week", alias="LOG_RETENTION")
     log_compression: str = Field(default="zip", alias="LOG_COMPRESSION")
+
+    # API settings
+    host: str = Field(default="0.0.0.0", alias="HOST")
+    port: int = Field(default=8000, alias="PORT")
 
     class Config:
         env_file = ".env"
