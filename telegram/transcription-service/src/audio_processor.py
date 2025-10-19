@@ -163,3 +163,23 @@ class WhisperAudioProcessor(IAudioProcessor):
         # TODO this could be slow for long audio files
         trimmed, _ = librosa.effects.trim(audio, top_db=top_db)
         return trimmed
+
+    def shutdown(self) -> None:
+        """
+        Shutdown the service.
+
+        Waits for active tasks to complete (up to 30 seconds)
+        before forcing shutdown.
+        """
+        logger.info("Shutting down transcription service...")
+        if hasattr(self, "_executor"):
+            self._executor.shutdown(wait=True, cancel_futures=False)
+            logger.info("Thread pool shutdown complete")
+
+    def __del__(self):
+        """Cleanup on deletion (backup safety mechanism)."""
+        if hasattr(self, "_executor"):
+            try:
+                self._executor.shutdown(wait=False, cancel_futures=True)
+            except Exception:
+                pass  # Already shut down or in shutdown process

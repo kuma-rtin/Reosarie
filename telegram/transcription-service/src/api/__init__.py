@@ -93,7 +93,7 @@ async def lifespan(app: FastAPI):
     # Create necessary directories
     _config.logs_dir.mkdir(exist_ok=True)
 
-    # Initialize file upload service (handles temp directory creation)
+    # Initialize file upload service
     _file_service = FileUploadService(_config.temp_dir)
     _file_service.initialize()
 
@@ -104,7 +104,7 @@ async def lifespan(app: FastAPI):
     # Initialize audio processor
     _audio_processor = WhisperAudioProcessor(_config)
 
-    # Initialize transcription service (loads Whisper model once here)
+    # Initialize transcription service
     logger.info(f"Loading Whisper model: {_config.model_name}")
     _transcription_service = WhisperTranscriptionService(_config, _dictionary_repo)
 
@@ -112,9 +112,17 @@ async def lifespan(app: FastAPI):
 
     yield
 
-    # Shutdown - Cleanup
+    # Shutdown - Cleanup explicitly
     logger.info("Shutting down transcription service...")
-    # Note: Whisper model will be garbage collected here
+
+    # Explicitly shutdown transcription service (closes thread pool)
+    if _transcription_service is not None:
+        _transcription_service.shutdown()
+
+    if _audio_processor is not None:
+        _audio_processor.shutdown()
+
+    logger.info("Shutdown complete")
 
 
 def create_app() -> FastAPI:
