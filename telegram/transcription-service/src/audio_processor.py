@@ -26,7 +26,7 @@ class WhisperAudioProcessor(IAudioProcessor):
         self.config = config
         self.target_sample_rate = config.sample_rate
         # Create thread pool for CPU-bound audio processing operations
-        self._executor = ThreadPoolExecutor(max_workers=2)
+        self._executor = ThreadPoolExecutor(max_workers=config.max_workers)
 
     async def process_audio_file(self, file_path: Path) -> np.ndarray:
         """
@@ -97,7 +97,7 @@ class WhisperAudioProcessor(IAudioProcessor):
         try:
             # Check file size (fast, can run in main thread)
             if (
-                file_path.stat().st_size > self.config.max_file_isze * 1024 * 1024
+                file_path.stat().st_size > self.config.max_file_size * 1024 * 1024
             ):  # Max size in MB
                 logger.warning("Audio file too large")
                 return False
@@ -142,17 +142,6 @@ class WhisperAudioProcessor(IAudioProcessor):
         Returns:
             Path to the converted WAV file
         """
-        output_path = file_path.with_suffix(".wav")
-
-        audio = AudioSegment.from_file(file_path)
-        audio = audio.set_channels(1)  # Convert to mono
-        audio = audio.set_frame_rate(self.target_sample_rate)
-        audio.export(output_path, format="wav")
-
-        return output_path
-
-    def _convert_to_wav(self, file_path: Path) -> Path:
-        """Convert audio file to WAV format."""
         output_path = file_path.with_suffix(".wav")
 
         audio = AudioSegment.from_file(file_path)

@@ -1,7 +1,7 @@
 """Repository implementations for data access."""
 
 import json
-from typing import Dict, Optional, List
+from typing import Optional
 from pathlib import Path
 
 from .logging_config import logger
@@ -19,7 +19,7 @@ class JsonDictionaryRepository(IDictionaryRepository):
             dictionary_path: Path to the JSON dictionary file
         """
         self.dictionary_path = dictionary_path
-        self._cache: Dict[str, str] = {}
+        self._cache: dict[str, str] = {}
 
     def initialize(self) -> None:
         """Load dictionary into memory for faster access."""
@@ -47,7 +47,7 @@ class JsonDictionaryRepository(IDictionaryRepository):
         """
         return self._cache.get(word.lower())
 
-    def bulk_lookup(self, words: List[str]) -> Dict[str, str]:
+    def bulk_lookup(self, words: list[str]) -> dict[str, str]:
         """
         Look up multiple words at once.
 

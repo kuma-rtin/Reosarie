@@ -3,7 +3,7 @@
 import asyncio
 import re
 from concurrent.futures import ThreadPoolExecutor
-from typing import List
+
 import numpy as np
 import torch
 from transformers import WhisperProcessor, WhisperForConditionalGeneration
@@ -28,7 +28,7 @@ class WhisperTranscriptionService(ITranscriptionService):
         self.config = config
         self.dictionary_repo = dictionary_repo
         # Create thread pool for CPU-bound operations (audio processing, model inference)
-        self._executor = ThreadPoolExecutor(max_workers=2)
+        self._executor = ThreadPoolExecutor(max_workers=config.max_workers)
         self._load_model()
 
     def _load_model(self) -> None:
@@ -72,7 +72,7 @@ class WhisperTranscriptionService(ITranscriptionService):
             self._executor, self._run_inference, inp
         )
 
-        # Step 3: Post-processing (fast, can stay in main thread)
+        # Step 3: Post-processing
         corrected_text = self._apply_corrections(transcription)
 
         return corrected_text
@@ -136,7 +136,11 @@ class WhisperTranscriptionService(ITranscriptionService):
         # TODO this will not work properly yet, as Whisper will likely
         # not transcribe dialectal expressions such as 'luogo' or
         # 'güxlo' but instead output gibberish.
-        corrections = self.dictionary_repo.bulk_lookup(words)
+        try:
+            corrections = self.dictionary_repo.bulk_lookup(words)
+        except Exception as e:
+            logger.warning(f"Dictionary lookup failed: {e}, returning original text")
+            corrections = {}
 
         # Apply corrections
         corrected_text = text
@@ -151,7 +155,7 @@ class WhisperTranscriptionService(ITranscriptionService):
 
         return corrected_text
 
-    def _tokenize(self, text: str) -> List[str]:
+    def _tokenize(self, text: str) -> list[str]:
         """Tokenize text into words."""
         # Remove punctuation for lookup
         words = re.findall(r"\b\w+\b", text.lower())

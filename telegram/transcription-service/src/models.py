@@ -1,7 +1,7 @@
 """Data models and types for the application."""
 
 from dataclasses import dataclass
-from typing import Dict, Optional
+from typing import Optional
 from datetime import datetime
 from enum import Enum
 
@@ -21,7 +21,7 @@ class TranscriptionResult:
 
     text: str
     original_text: str
-    corrections: Dict[str, str]
+    corrections: dict[str, str]
     confidence: Optional[float] = None
     processing_time: Optional[float] = None
     timestamp: datetime | None = None

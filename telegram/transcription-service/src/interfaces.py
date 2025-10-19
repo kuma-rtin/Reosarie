@@ -1,9 +1,10 @@
 """Abstract interfaces for dependency injection and testability."""
 
 from abc import ABC, abstractmethod
-from typing import Dict, Optional, List
-import numpy as np
+from typing import Optional
 from pathlib import Path
+
+import numpy as np
 
 
 class ITranscriptionService(ABC):
@@ -19,12 +20,17 @@ class IDictionaryRepository(ABC):
     """Interface for dialect dictionary operations."""
 
     @abstractmethod
+    def initialize(self) -> None:
+        """Initialize the repository (load data, etc.)."""
+        pass
+
+    @abstractmethod
     def lookup(self, word: str) -> Optional[str]:
         """Look up a word in the dialect dictionary."""
         pass
 
     @abstractmethod
-    def bulk_lookup(self, words: List[str]) -> Dict[str, str]:
+    def bulk_lookup(self, words: list[str]) -> dict[str, str]:
         """Look up multiple words at once."""
         pass
 
