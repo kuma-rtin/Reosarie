@@ -19,12 +19,12 @@ class IDictionaryRepository(ABC):
     """Interface for dialect dictionary operations."""
 
     @abstractmethod
-    async def lookup(self, word: str) -> Optional[str]:
+    def lookup(self, word: str) -> Optional[str]:
         """Look up a word in the dialect dictionary."""
         pass
 
     @abstractmethod
-    async def bulk_lookup(self, words: List[str]) -> Dict[str, str]:
+    def bulk_lookup(self, words: List[str]) -> Dict[str, str]:
         """Look up multiple words at once."""
         pass
 

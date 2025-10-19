@@ -1,6 +1,8 @@
 """Transcription service using Whisper model."""
 
+import asyncio
 import re
+from concurrent.futures import ThreadPoolExecutor
 from typing import List
 import numpy as np
 import torch
@@ -25,6 +27,8 @@ class WhisperTranscriptionService(ITranscriptionService):
         """
         self.config = config
         self.dictionary_repo = dictionary_repo
+        # Create thread pool for CPU-bound operations (audio processing, model inference)
+        self._executor = ThreadPoolExecutor(max_workers=2)
         self._load_model()
 
     def _load_model(self) -> None:
@@ -46,6 +50,7 @@ class WhisperTranscriptionService(ITranscriptionService):
     async def transcribe(self, audio_data: np.ndarray, sample_rate: int) -> str:
         """
         Transcribe audio data to text with dialect correction.
+        Now async to allow concurrent processing of multiple requests.
 
         Args:
             audio_data: Audio samples as numpy array
@@ -54,14 +59,55 @@ class WhisperTranscriptionService(ITranscriptionService):
         Returns:
             Corrected transcription text
         """
-        # Process audio for Whisper
+        # Get event loop for running CPU-bound work in thread pool
+        loop = asyncio.get_event_loop()
+
+        # Step 1: Process audio (CPU-bound) - run in thread pool
+        inp = await loop.run_in_executor(
+            self._executor, self._process_audio, audio_data, sample_rate
+        )
+
+        # Step 2: Run model inference (GPU/CPU-bound) - run in thread pool
+        transcription = await loop.run_in_executor(
+            self._executor, self._run_inference, inp
+        )
+
+        # Step 3: Post-processing (fast, can stay in main thread)
+        corrected_text = self._apply_corrections(transcription)
+
+        return corrected_text
+
+    def _process_audio(self, audio_data: np.ndarray, sample_rate: int):
+        """
+        Process audio for Whisper model.
+        Synchronous method - runs in thread pool.
+
+        Args:
+            audio_data: Audio samples as numpy array
+            sample_rate: Sample rate of the audio
+
+        Returns:
+            Processed audio tensor
+        """
         inp = self.processor(
             audio_data,
             sampling_rate=sample_rate,
             return_attention_mask=True,
             return_tensors="pt",
         ).to(self.device)
+        return inp
 
+    def _run_inference(self, inp):
+        """
+        Run model inference.
+        Synchronous method - runs in thread pool.
+
+        Args:
+            inp: Processed audio tensor
+
+        Returns:
+            Transcription text
+        """
         # Generate transcription
         with torch.no_grad():
             predicted_ids = self.model.generate(**inp, task="transcribe", language="de")
@@ -71,12 +117,9 @@ class WhisperTranscriptionService(ITranscriptionService):
             predicted_ids, skip_special_tokens=True
         )[0]
 
-        # Apply post-processing and corrections
-        corrected_text = await self._apply_corrections(transcription)
+        return transcription
 
-        return corrected_text
-
-    async def _apply_corrections(self, text: str) -> str:
+    def _apply_corrections(self, text: str) -> str:
         """
         Apply dictionary-based corrections to transcribed text.
 
@@ -93,7 +136,7 @@ class WhisperTranscriptionService(ITranscriptionService):
         # TODO this will not work properly yet, as Whisper will likely
         # not transcribe dialectal expressions such as 'luogo' or
         # 'güxlo' but instead output gibberish.
-        corrections = await self.dictionary_repo.bulk_lookup(words)
+        corrections = self.dictionary_repo.bulk_lookup(words)
 
         # Apply corrections
         corrected_text = text

@@ -1,5 +1,7 @@
 """Audio processing utilities."""
 
+import asyncio
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -23,6 +25,8 @@ class WhisperAudioProcessor(IAudioProcessor):
         """
         self.config = config
         self.target_sample_rate = config.sample_rate
+        # Create thread pool for CPU-bound audio processing operations
+        self._executor = ThreadPoolExecutor(max_workers=2)
 
     async def process_audio_file(self, file_path: Path) -> np.ndarray:
         """
@@ -38,24 +42,47 @@ class WhisperAudioProcessor(IAudioProcessor):
             ValueError: If audio processing fails
         """
         try:
-            # Convert to WAV if necessary
+            # Get event loop for running CPU-bound work in thread pool
+            loop = asyncio.get_event_loop()
+
+            # Convert to WAV if necessary (I/O bound, run in thread pool)
             if file_path.suffix.lower() not in [".wav", ".flac"]:
-                file_path = await self._convert_to_wav(file_path)
+                file_path = await loop.run_in_executor(
+                    self._executor, self._convert_to_wav_sync, file_path
+                )
 
-            # Load and resample audio
-            audio, sr = librosa.load(file_path, sr=self.target_sample_rate, mono=True)
-
-            # Normalize audio
-            audio = self._normalize_audio(audio)
-
-            # Remove silence
-            audio = self._trim_silence(audio)
+            # Load and process audio (CPU-bound, run in thread pool)
+            audio = await loop.run_in_executor(
+                self._executor, self._load_and_process_audio, file_path
+            )
 
             return audio
 
         except Exception as e:
             logger.error(f"Error processing audio: {e}")
             raise ValueError(f"Failed to process audio: {e}")
+
+    def _load_and_process_audio(self, file_path: Path) -> np.ndarray:
+        """
+        Load and process audio synchronously.
+        Runs in thread pool to avoid blocking.
+
+        Args:
+            file_path: Path to the audio file
+
+        Returns:
+            Processed audio as numpy array
+        """
+        # Load and resample audio
+        audio, sr = librosa.load(file_path, sr=self.target_sample_rate, mono=True)
+
+        # Normalize audio
+        audio = self._normalize_audio(audio)
+
+        # Remove silence
+        audio = self._trim_silence(audio)
+
+        return audio
 
     async def validate_audio(self, file_path: Path) -> bool:
         """
@@ -68,15 +95,19 @@ class WhisperAudioProcessor(IAudioProcessor):
             True if valid, False otherwise
         """
         try:
-            # Check file size
+            # Check file size (fast, can run in main thread)
             if (
                 file_path.stat().st_size > self.config.max_file_isze * 1024 * 1024
             ):  # Max size in MB
                 logger.warning("Audio file too large")
                 return False
 
-            # Check duration
-            duration = librosa.get_duration(path=file_path)
+            # Check duration (I/O bound, run in thread pool)
+            loop = asyncio.get_event_loop()
+            duration = await loop.run_in_executor(
+                self._executor, self._get_audio_duration, file_path
+            )
+
             if duration > self.config.max_audio_duration:
                 logger.warning(f"Audio duration {duration}s exceeds limit")
                 return False
@@ -87,7 +118,40 @@ class WhisperAudioProcessor(IAudioProcessor):
             logger.error(f"Error validating audio: {e}")
             return False
 
-    async def _convert_to_wav(self, file_path: Path) -> Path:
+    def _get_audio_duration(self, file_path: Path) -> float:
+        """
+        Get audio duration synchronously.
+        Runs in thread pool to avoid blocking.
+
+        Args:
+            file_path: Path to the audio file
+
+        Returns:
+            Duration in seconds
+        """
+        return librosa.get_duration(path=str(file_path))
+
+    def _convert_to_wav_sync(self, file_path: Path) -> Path:
+        """
+        Convert audio file to WAV format.
+        Synchronous method - runs in thread pool.
+
+        Args:
+            file_path: Path to the audio file
+
+        Returns:
+            Path to the converted WAV file
+        """
+        output_path = file_path.with_suffix(".wav")
+
+        audio = AudioSegment.from_file(file_path)
+        audio = audio.set_channels(1)  # Convert to mono
+        audio = audio.set_frame_rate(self.target_sample_rate)
+        audio.export(output_path, format="wav")
+
+        return output_path
+
+    def _convert_to_wav(self, file_path: Path) -> Path:
         """Convert audio file to WAV format."""
         output_path = file_path.with_suffix(".wav")
 
@@ -107,5 +171,6 @@ class WhisperAudioProcessor(IAudioProcessor):
 
     def _trim_silence(self, audio: np.ndarray, top_db: int = 20) -> np.ndarray:
         """Remove silence from beginning and end of audio."""
+        # TODO this could be slow for long audio files
         trimmed, _ = librosa.effects.trim(audio, top_db=top_db)
         return trimmed

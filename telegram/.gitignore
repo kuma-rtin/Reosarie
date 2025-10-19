@@ -18,6 +18,7 @@ logs/
 
 # VSCode settings
 .vscode/
+.devcontainer/
 
 # Ruff
 .ruff-cache/

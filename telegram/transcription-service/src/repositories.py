@@ -3,7 +3,6 @@
 import json
 from typing import Dict, Optional, List
 from pathlib import Path
-import aiofiles
 
 from .logging_config import logger
 from .interfaces import IDictionaryRepository
@@ -22,11 +21,11 @@ class JsonDictionaryRepository(IDictionaryRepository):
         self.dictionary_path = dictionary_path
         self._cache: Dict[str, str] = {}
 
-    async def initialize(self) -> None:
+    def initialize(self) -> None:
         """Load dictionary into memory for faster access."""
         try:
-            async with aiofiles.open(self.dictionary_path, "r", encoding="utf-8") as f:
-                content = await f.read()
+            with open(self.dictionary_path, "r", encoding="utf-8") as f:
+                content = f.read()
                 self._cache = json.loads(content)
             logger.info(f"Loaded {len(self._cache)} entries from dictionary")
         except FileNotFoundError:
@@ -36,7 +35,7 @@ class JsonDictionaryRepository(IDictionaryRepository):
             logger.error(f"Error parsing dictionary JSON: {e}")
             self._cache = {}
 
-    async def lookup(self, word: str) -> Optional[str]:
+    def lookup(self, word: str) -> Optional[str]:
         """
         Look up a single word in the dialect dictionary.
 
@@ -48,7 +47,7 @@ class JsonDictionaryRepository(IDictionaryRepository):
         """
         return self._cache.get(word.lower())
 
-    async def bulk_lookup(self, words: List[str]) -> Dict[str, str]:
+    def bulk_lookup(self, words: List[str]) -> Dict[str, str]:
         """
         Look up multiple words at once.
 
@@ -60,7 +59,7 @@ class JsonDictionaryRepository(IDictionaryRepository):
         """
         result = {}
         for word in words:
-            translation = await self.lookup(word)
+            translation = self.lookup(word)
             if translation:
                 result[word] = translation
         return result

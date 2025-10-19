@@ -36,12 +36,12 @@ def create_router(
     router = APIRouter()
 
     @router.get("/health", response_model=HealthResponse)
-    async def health_check():
+    def health_check():
         """Health check endpoint."""
         return {"status": "healthy"}
 
     @router.get("/model", response_model=ModelInfoResponse)
-    async def get_model_info(
+    def get_model_info(
         config: ServiceConfig = Depends(get_config),
     ):
         """Get information about the loaded model."""

@@ -78,7 +78,7 @@ async def lifespan(app: FastAPI):
 
     # Initialize dictionary repository
     _dictionary_repo = JsonDictionaryRepository(_config.dictionary_path)
-    await _dictionary_repo.initialize()
+    _dictionary_repo.initialize()
 
     # Initialize audio processor
     _audio_processor = WhisperAudioProcessor(_config)
