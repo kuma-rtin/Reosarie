@@ -112,9 +112,8 @@ async def lifespan(app: FastAPI):
     yield
 
     # Shutdown - Cleanup explicitly
-    logger.info("Shutting down transcription service...")
+    logger.info("Shutting down service and audio processor...")
 
-    # Explicitly shutdown transcription service (closes thread pool)
     if _transcription_service is not None:
         _transcription_service.shutdown()
 
