@@ -2,7 +2,7 @@
 
 import uvicorn
 
-from .config import ServiceConfig
+from src.config import ServiceConfig
 
 
 def main():

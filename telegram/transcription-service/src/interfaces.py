@@ -15,6 +15,11 @@ class ITranscriptionService(ABC):
         """Transcribe audio data to text."""
         pass
 
+    @abstractmethod
+    def shutdown(self) -> None:
+        """Clean up resources used by the transcription service."""
+        pass
+
 
 class IDictionaryRepository(ABC):
     """Interface for dialect dictionary operations."""
@@ -46,4 +51,9 @@ class IAudioProcessor(ABC):
     @abstractmethod
     async def validate_audio(self, file_path: Path) -> bool:
         """Validate if audio file meets requirements."""
+        pass
+
+    @abstractmethod
+    def shutdown(self) -> None:
+        """Clean up resources used by the audio processor."""
         pass

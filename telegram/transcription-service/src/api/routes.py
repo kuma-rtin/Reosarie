@@ -6,8 +6,7 @@ from typing import Callable
 from fastapi import APIRouter, UploadFile, HTTPException, Depends
 from fastapi.responses import JSONResponse
 
-from src.config import ServiceConfig
-from src.logging_config import logger
+from src.config import ServiceConfig, logger
 from src.transcription_service import WhisperTranscriptionService
 from src.audio_processor import WhisperAudioProcessor
 from src.file_service import FileUploadService

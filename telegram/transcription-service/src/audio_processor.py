@@ -8,9 +8,8 @@ import numpy as np
 import librosa
 from pydub import AudioSegment
 
-from .logging_config import logger
-from .interfaces import IAudioProcessor
-from .config import ServiceConfig
+from src.config import logger, ServiceConfig
+from src.interfaces import IAudioProcessor
 
 
 class WhisperAudioProcessor(IAudioProcessor):

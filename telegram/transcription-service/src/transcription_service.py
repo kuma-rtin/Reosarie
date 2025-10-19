@@ -8,10 +8,9 @@ import numpy as np
 import torch
 from transformers import WhisperProcessor, WhisperForConditionalGeneration
 
-from .interfaces import ITranscriptionService, IDictionaryRepository
-from .config import ServiceConfig
-from .logging_config import logger
-from .memory_utils import log_memory_usage
+from src.config import logger, ServiceConfig
+from src.interfaces import ITranscriptionService, IDictionaryRepository
+from src.memory_utils import log_memory_usage
 
 
 class WhisperTranscriptionService(ITranscriptionService):

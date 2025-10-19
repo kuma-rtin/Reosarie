@@ -8,7 +8,7 @@ from datetime import datetime, timedelta
 
 from fastapi import UploadFile
 
-from src.logging_config import logger
+from src.config import logger
 
 
 class FileUploadService:

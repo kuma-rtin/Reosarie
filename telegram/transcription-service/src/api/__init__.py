@@ -5,8 +5,7 @@ from typing import Optional
 
 from fastapi import FastAPI
 
-from src.config import ServiceConfig
-from src.logging_config import logger, setup_logging
+from src.config import ServiceConfig, logger, setup_logging
 from src.repositories import JsonDictionaryRepository
 from src.transcription_service import WhisperTranscriptionService
 from src.audio_processor import WhisperAudioProcessor

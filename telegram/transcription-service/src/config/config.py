@@ -1,6 +1,7 @@
 """Configuration management for the Transcription Service."""
 
 from pathlib import Path
+
 from pydantic import Field
 from pydantic_settings import BaseSettings
 

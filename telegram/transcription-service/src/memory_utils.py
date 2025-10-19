@@ -1,8 +1,10 @@
 """Memory monitoring utilities for the Transcription Service."""
 
-import torch
 import psutil
-from .logging_config import logger
+
+import torch
+
+from src.config import logger
 
 
 def log_memory_usage() -> None:

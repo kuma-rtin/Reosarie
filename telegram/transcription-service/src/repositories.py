@@ -4,8 +4,8 @@ import json
 from typing import Optional
 from pathlib import Path
 
-from .logging_config import logger
-from .interfaces import IDictionaryRepository
+from src.config import logger
+from src.interfaces import IDictionaryRepository
 
 
 class JsonDictionaryRepository(IDictionaryRepository):

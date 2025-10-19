@@ -1,6 +1,7 @@
 """Centralized logging configuration using loguru."""
 
 import sys
+
 from loguru import logger
 
 from .config import ServiceConfig
