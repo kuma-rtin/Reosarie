@@ -49,6 +49,7 @@ def create_router(
         """Get information about the loaded model."""
         return {
             "model": config.model_name,
+            "adapter": config.adapter_name,
             "language": config.language,
             "sample_rate": config.sample_rate,
         }
