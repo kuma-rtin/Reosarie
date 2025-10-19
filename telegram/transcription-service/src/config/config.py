@@ -12,7 +12,10 @@ class ServiceConfig(BaseSettings):
     hf_token: str = Field(..., alias="HF_TOKEN")
 
     # Model
-    model_name: str = Field(default="openai/whisper-small", alias="MODEL_NAME")
+    model_name: str = Field(default="openai/whisper-base", alias="MODEL_NAME")
+    adapter_name: str | None = Field(
+        default="kuma-rtin/whisper_swissdial-spc", alias="ADAPTER_NAME"
+    )  # Optional Whisper adapter
     sample_rate: int = Field(default=16000, alias="SAMPLE_RATE")
     language: str = Field(default="de", alias="LANGUAGE")
     task: str = Field(default="transcribe", alias="TASK")

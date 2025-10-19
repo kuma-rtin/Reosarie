@@ -205,3 +205,37 @@ class WhisperTranscriptionService(ITranscriptionService):
                 self._executor.shutdown(wait=False, cancel_futures=True)
             except Exception:
                 pass  # Already shut down or in shutdown process
+
+
+class PeftWhisperTranscriptionService(WhisperTranscriptionService):
+    """Whisper-based transcription service with PEFT model and dialect correction."""
+
+    def _load_model(self) -> None:
+        """Load a Whisper PEFT model and processor from HuggingFace."""
+        from peft import PeftModel
+
+        logger.info(
+            f"Loading model from `{self.config.model_name}` with adapter `{self.config.adapter_name}`"
+        )
+
+        if not self.config.adapter_name:
+            raise ValueError("Adapter name must be specified for PEFT model.")
+
+        try:
+            base_model = WhisperForConditionalGeneration.from_pretrained(
+                self.config.model_name, device_map="auto"
+            )
+            self.model = PeftModel.from_pretrained(
+                base_model,
+                self.config.adapter_name,
+                device_map="auto",
+                is_trainable=False,
+            )
+            self.processor = WhisperProcessor.from_pretrained(self.config.model_name)
+            self.device = self.model.device
+            self.model.eval()
+            logger.info(f"Succesfully model: {self.config.model_name}. ")
+            log_memory_usage()
+        except Exception as e:
+            logger.error(f"Failed to load model: {e}")
+            raise

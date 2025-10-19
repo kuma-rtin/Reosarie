@@ -7,7 +7,10 @@ from fastapi import FastAPI
 
 from src.config import ServiceConfig, logger, setup_logging
 from src.repositories import JsonDictionaryRepository
-from src.transcription_service import WhisperTranscriptionService
+from src.transcription_service import (
+    WhisperTranscriptionService,
+    PeftWhisperTranscriptionService,
+)
 from src.audio_processor import WhisperAudioProcessor
 from src.file_service import FileUploadService
 
@@ -105,7 +108,14 @@ async def lifespan(app: FastAPI):
 
     # Initialize transcription service
     logger.info(f"Loading Whisper model: {_config.model_name}")
-    _transcription_service = WhisperTranscriptionService(_config, _dictionary_repo)
+    if _config.adapter_name:
+        logger.info(f"Using adapter: {_config.adapter_name}")
+        _transcription_service = PeftWhisperTranscriptionService(
+            _config, _dictionary_repo
+        )
+    else:
+        logger.info(f"No adapter specified, using base model: {_config.model_name}")
+        _transcription_service = WhisperTranscriptionService(_config, _dictionary_repo)
 
     logger.info("Transcription service ready - model loaded and cached")
 
