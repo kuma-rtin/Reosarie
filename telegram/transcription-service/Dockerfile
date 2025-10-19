@@ -32,4 +32,4 @@ EXPOSE 8000
 
 # Run the service with uvicorn
 ENV PYTHONPATH=/app/src
-CMD ["uv", "run", "python", "-m", "uvicorn", "src.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uv", "run", "python", "-m", "uvicorn", "src.api:app", "--host", "0.0.0.0", "--port", "8000"]

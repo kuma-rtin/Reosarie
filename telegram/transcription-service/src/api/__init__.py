@@ -1,0 +1,130 @@
+"""FastAPI application for the transcription service."""
+
+from contextlib import asynccontextmanager
+from typing import Optional
+
+from fastapi import FastAPI
+
+from src.config import ServiceConfig
+from src.logging_config import logger, setup_logging
+from src.repositories import JsonDictionaryRepository
+from src.transcription_service import WhisperTranscriptionService
+from src.audio_processor import WhisperAudioProcessor
+
+
+# Global instances - initialized once during lifespan startup
+_config: Optional[ServiceConfig] = None
+_transcription_service: Optional[WhisperTranscriptionService] = None
+_audio_processor: Optional[WhisperAudioProcessor] = None
+_dictionary_repo: Optional[JsonDictionaryRepository] = None
+
+
+# Dependency functions for FastAPI
+def get_config() -> ServiceConfig:
+    """
+    FastAPI dependency to get the service configuration.
+
+    Returns the configuration initialized during app startup.
+    Raises RuntimeError if called before initialization.
+    """
+    if _config is None:
+        raise RuntimeError("Service not initialized")
+    return _config
+
+
+def get_transcription_service() -> WhisperTranscriptionService:
+    """
+    FastAPI dependency to get the transcription service.
+
+    Returns the transcription service (with loaded Whisper model)
+    initialized during app startup.
+    """
+    if _transcription_service is None:
+        raise RuntimeError("Service not initialized")
+    return _transcription_service
+
+
+def get_audio_processor() -> WhisperAudioProcessor:
+    """
+    FastAPI dependency to get the audio processor.
+
+    Returns the audio processor initialized during app startup.
+    """
+    if _audio_processor is None:
+        raise RuntimeError("Service not initialized")
+    return _audio_processor
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """
+    Manage application lifespan events.
+
+    This ensures all services (including the Whisper model) are initialized
+    exactly once during startup and cleaned up during shutdown.
+    """
+    global _config, _transcription_service, _audio_processor, _dictionary_repo
+
+    # Startup - Initialize services once
+    logger.info("Starting transcription service...")
+
+    # Load configuration
+    _config = ServiceConfig()  # type: ignore
+    setup_logging(_config)
+
+    # Create necessary directories
+    _config.temp_dir.mkdir(exist_ok=True)
+    _config.logs_dir.mkdir(exist_ok=True)
+
+    # Initialize dictionary repository
+    _dictionary_repo = JsonDictionaryRepository(_config.dictionary_path)
+    await _dictionary_repo.initialize()
+
+    # Initialize audio processor
+    _audio_processor = WhisperAudioProcessor(_config)
+
+    # Initialize transcription service (loads Whisper model once here)
+    logger.info(f"Loading Whisper model: {_config.model_name}")
+    _transcription_service = WhisperTranscriptionService(_config, _dictionary_repo)
+
+    logger.info("Transcription service ready - model loaded and cached")
+
+    yield
+
+    # Shutdown - Cleanup
+    logger.info("Shutting down transcription service...")
+    # Note: Whisper model will be garbage collected here
+
+
+def create_app() -> FastAPI:
+    """
+    Create and configure the FastAPI application.
+
+    The lifespan context manager ensures the Whisper model and all services
+    are initialized once at startup and remain in memory for the lifetime
+    of the application.
+    """
+    # Import here to avoid circular dependency
+    from .routes import create_router
+
+    app = FastAPI(
+        title="Transcription Service",
+        description="German dialect audio transcription service using Whisper",
+        version="0.1.0",
+        lifespan=lifespan,
+    )
+
+    # Create and include router with dependency functions
+    router = create_router(
+        get_config=get_config,
+        get_transcription_service=get_transcription_service,
+        get_audio_processor=get_audio_processor,
+    )
+    app.include_router(router)
+
+    return app
+
+
+# Create the application instance
+# The lifespan manager will initialize services when the app starts
+app = create_app()
