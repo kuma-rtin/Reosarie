@@ -10,7 +10,7 @@ from transformers import WhisperProcessor, WhisperForConditionalGeneration
 
 from src.config import logger, ServiceConfig
 from src.interfaces import ITranscriptionService, IDictionaryRepository
-from src.memory_utils import log_memory_usage
+from src.utils.memory_usage import log_memory_usage
 
 
 class WhisperTranscriptionService(ITranscriptionService):

@@ -7,9 +7,9 @@ from fastapi import APIRouter, UploadFile, HTTPException, Depends
 from fastapi.responses import JSONResponse
 
 from src.config import ServiceConfig, logger
-from src.transcription_service import WhisperTranscriptionService
-from src.audio_processor import WhisperAudioProcessor
-from src.file_service import FileUploadService
+from src.services.transcription import WhisperTranscriptionService
+from src.services.file import FileUploadService
+from src.utils.audio_processor import WhisperAudioProcessor
 
 from .schemas import HealthResponse, ModelInfoResponse
 

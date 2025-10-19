@@ -6,13 +6,13 @@ from typing import Optional
 from fastapi import FastAPI
 
 from src.config import ServiceConfig, logger, setup_logging
-from src.repositories import JsonDictionaryRepository
-from src.transcription_service import (
+from src.services.dictionary import JsonDictionaryRepository
+from src.services.file import FileUploadService
+from src.services.transcription import (
     WhisperTranscriptionService,
     PeftWhisperTranscriptionService,
 )
-from src.audio_processor import WhisperAudioProcessor
-from src.file_service import FileUploadService
+from src.utils.audio_processor import WhisperAudioProcessor
 
 
 # Global instances - initialized once during lifespan startup
