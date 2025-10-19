@@ -10,6 +10,7 @@ from src.logging_config import logger, setup_logging
 from src.repositories import JsonDictionaryRepository
 from src.transcription_service import WhisperTranscriptionService
 from src.audio_processor import WhisperAudioProcessor
+from src.file_service import FileUploadService
 
 
 # Global instances - initialized once during lifespan startup
@@ -17,6 +18,7 @@ _config: Optional[ServiceConfig] = None
 _transcription_service: Optional[WhisperTranscriptionService] = None
 _audio_processor: Optional[WhisperAudioProcessor] = None
 _dictionary_repo: Optional[JsonDictionaryRepository] = None
+_file_service: Optional[FileUploadService] = None
 
 
 # Dependency functions for FastAPI
@@ -55,6 +57,17 @@ def get_audio_processor() -> WhisperAudioProcessor:
     return _audio_processor
 
 
+def get_file_service() -> FileUploadService:
+    """
+    FastAPI dependency to get the file upload service.
+
+    Returns the file service initialized during app startup.
+    """
+    if _file_service is None:
+        raise RuntimeError("Service not initialized")
+    return _file_service
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """
@@ -63,7 +76,12 @@ async def lifespan(app: FastAPI):
     This ensures all services (including the Whisper model) are initialized
     exactly once during startup and cleaned up during shutdown.
     """
-    global _config, _transcription_service, _audio_processor, _dictionary_repo
+    global \
+        _config, \
+        _transcription_service, \
+        _audio_processor, \
+        _dictionary_repo, \
+        _file_service
 
     # Startup - Initialize services once
     logger.info("Starting transcription service...")
@@ -73,8 +91,11 @@ async def lifespan(app: FastAPI):
     setup_logging(_config)
 
     # Create necessary directories
-    _config.temp_dir.mkdir(exist_ok=True)
     _config.logs_dir.mkdir(exist_ok=True)
+
+    # Initialize file upload service (handles temp directory creation)
+    _file_service = FileUploadService(_config.temp_dir)
+    _file_service.initialize()
 
     # Initialize dictionary repository
     _dictionary_repo = JsonDictionaryRepository(_config.dictionary_path)
@@ -119,6 +140,7 @@ def create_app() -> FastAPI:
         get_config=get_config,
         get_transcription_service=get_transcription_service,
         get_audio_processor=get_audio_processor,
+        get_file_service=get_file_service,
     )
     app.include_router(router)
 

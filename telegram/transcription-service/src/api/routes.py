@@ -10,6 +10,7 @@ from src.config import ServiceConfig
 from src.logging_config import logger
 from src.transcription_service import WhisperTranscriptionService
 from src.audio_processor import WhisperAudioProcessor
+from src.file_service import FileUploadService
 
 from .schemas import HealthResponse, ModelInfoResponse
 
@@ -18,6 +19,7 @@ def create_router(
     get_config: Callable[[], ServiceConfig],
     get_transcription_service: Callable[[], WhisperTranscriptionService],
     get_audio_processor: Callable[[], WhisperAudioProcessor],
+    get_file_service: Callable[[], FileUploadService],
 ) -> APIRouter:
     """
     Create the API router with dependency injection.
@@ -29,6 +31,7 @@ def create_router(
         get_config: Dependency function to get service configuration
         get_transcription_service: Dependency function to get transcription service
         get_audio_processor: Dependency function to get audio processor
+        get_file_service: Dependency function to get file upload service
 
     Returns:
         Configured APIRouter with all endpoints
@@ -59,6 +62,7 @@ def create_router(
             get_transcription_service
         ),
         audio_processor: WhisperAudioProcessor = Depends(get_audio_processor),
+        file_service: FileUploadService = Depends(get_file_service),
     ):
         """
         Transcribe an audio file.
@@ -68,6 +72,7 @@ def create_router(
             config: Service configuration (injected)
             transcription_service: Transcription service (injected)
             audio_processor: Audio processor (injected)
+            file_service: File upload service (injected)
 
         Returns:
             JSON response with transcription result
@@ -80,14 +85,8 @@ def create_router(
             if not file.filename:
                 raise HTTPException(status_code=400, detail="No filename provided")
 
-            # Save uploaded file temporarily
-            temp_file_path = (
-                config.temp_dir / f"upload_{int(time.time())}_{file.filename}"
-            )
-
-            with open(temp_file_path, "wb") as buffer:
-                content = await file.read()
-                buffer.write(content)
+            # Save uploaded file using the file service
+            temp_file_path = await file_service.save_upload(file, prefix="upload")
 
             logger.info(f"Processing file: {file.filename}")
 
@@ -129,11 +128,8 @@ def create_router(
                 status_code=500, detail=f"Transcription failed: {str(e)}"
             )
         finally:
-            # Clean up temporary file
-            if temp_file_path and temp_file_path.exists():
-                try:
-                    temp_file_path.unlink()
-                except Exception as e:
-                    logger.warning(f"Failed to delete temp file: {e}")
+            # Clean up temporary file using the file service
+            if temp_file_path:
+                file_service.delete_file(temp_file_path)
 
     return router
