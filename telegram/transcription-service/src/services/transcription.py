@@ -13,7 +13,7 @@ from src.core.interfaces import ITranscriptionService, IDictionaryRepository
 from src.utils.memory_usage import log_memory_usage
 
 
-class WhisperTranscriptionService(ITranscriptionService):
+class LocalWhisperTranscriptionService(ITranscriptionService):
     """Whisper-based transcription service with dialect correction."""
 
     def __init__(self, config: ServiceConfig, dictionary_repo: IDictionaryRepository):
@@ -207,7 +207,7 @@ class WhisperTranscriptionService(ITranscriptionService):
                 pass  # Already shut down or in shutdown process
 
 
-class PeftWhisperTranscriptionService(WhisperTranscriptionService):
+class PeftWhisperTranscriptionService(LocalWhisperTranscriptionService):
     """Whisper-based transcription service with PEFT model and dialect correction."""
 
     def _load_model(self) -> None:

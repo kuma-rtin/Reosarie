@@ -19,6 +19,11 @@ services:
       dockerfile: ./transcription-service/Dockerfile
     env_file:
       - ./transcription-service/.env
+    environment:
+      - TRANSCRIPTION_SERVICE_TYPE=remote
+      - WHISPER_SERVER_URL=http://whisper-server:8080
+    depends_on:
+      - whisper-server
     ports:
       - "8000:8000"
     healthcheck:
@@ -30,3 +35,21 @@ services:
     volumes:
       - ./transcription-service:/app  # Mount local folder to /app in container
       - ./data:/app/data  # Mount data folder
+
+  whisper-server:
+    build:
+      context: ./model-server
+      dockerfile: Dockerfile
+    platform: linux/arm64
+    container_name: whisper-server
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    volumes:
+      - ./model-server/models/whisper_base_swissdial-spc/whisper_swissdial-spc.ggml:/server/models/whisper_swissdial-spc.ggml  # Mount local models directory TODO later we should provide the possibility to automatically download and merge an adapter and convert to .ggml
+    restart: unless-stopped

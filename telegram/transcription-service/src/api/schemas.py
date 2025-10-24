@@ -12,9 +12,12 @@ class HealthResponse(BaseModel):
 class ModelInfoResponse(BaseModel):
     """Model information response."""
 
-    model: str
+    service_type: str
     language: str
     sample_rate: int
+    model: str | None = None
+    adapter: str | None = None
+    whisper_server_url: str | None = None
 
 
 class TranscriptionResponse(BaseModel):

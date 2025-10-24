@@ -9,15 +9,17 @@ from src.config import ServiceConfig, logger, setup_logging
 from src.services.dictionary import JsonDictionaryRepository
 from src.services.file import FileUploadService
 from src.services.transcription import (
-    WhisperTranscriptionService,
+    LocalWhisperTranscriptionService,
     PeftWhisperTranscriptionService,
 )
+from src.services.whisper_server_transcription import WhisperServerTranscriptionService
+from src.core.interfaces import ITranscriptionService
 from src.utils.audio_processor import WhisperAudioProcessor
 
 
 # Global instances - initialized once during lifespan startup
 _config: Optional[ServiceConfig] = None
-_transcription_service: Optional[WhisperTranscriptionService] = None
+_transcription_service: Optional[ITranscriptionService] = None
 _audio_processor: Optional[WhisperAudioProcessor] = None
 _dictionary_repo: Optional[JsonDictionaryRepository] = None
 _file_service: Optional[FileUploadService] = None
@@ -36,11 +38,11 @@ def get_config() -> ServiceConfig:
     return _config
 
 
-def get_transcription_service() -> WhisperTranscriptionService:
+def get_transcription_service() -> ITranscriptionService:
     """
     FastAPI dependency to get the transcription service.
 
-    Returns the transcription service (with loaded Whisper model)
+    Returns the transcription service (with loaded Whisper model or remote server)
     initialized during app startup.
     """
     if _transcription_service is None:
@@ -106,18 +108,36 @@ async def lifespan(app: FastAPI):
     # Initialize audio processor
     _audio_processor = WhisperAudioProcessor(_config)
 
-    # Initialize transcription service
-    logger.info(f"Loading Whisper model: {_config.model_name}")
-    if _config.adapter_name:
-        logger.info(f"Using adapter: {_config.adapter_name}")
-        _transcription_service = PeftWhisperTranscriptionService(
-            _config, _dictionary_repo
-        )
-    else:
-        logger.info(f"No adapter specified, using base model: {_config.model_name}")
-        _transcription_service = WhisperTranscriptionService(_config, _dictionary_repo)
+    # Initialize transcription service based on configuration
+    service_type = _config.transcription_service_type.lower()
 
-    logger.info("Transcription service ready - model loaded and cached")
+    if service_type == "remote":
+        logger.info("Using remote Whisper server for transcription")
+        logger.info(f"Whisper server URL: {_config.whisper_server_url}")
+        _transcription_service = WhisperServerTranscriptionService(
+            _config, _dictionary_repo, _config.whisper_server_url
+        )
+    elif service_type == "local":
+        logger.info(
+            f"Using local Whisper model for transcription: {_config.model_name}"
+        )
+        if _config.adapter_name:
+            logger.info(f"Using adapter: {_config.adapter_name}")
+            _transcription_service = PeftWhisperTranscriptionService(
+                _config, _dictionary_repo
+            )
+        else:
+            logger.info(f"No adapter specified, using base model: {_config.model_name}")
+            _transcription_service = LocalWhisperTranscriptionService(
+                _config, _dictionary_repo
+            )
+    else:
+        raise ValueError(
+            f"Invalid transcription service type: {service_type}. "
+            f"Must be 'local' or 'remote'"
+        )
+
+    logger.info("Transcription service ready")
 
     yield
 

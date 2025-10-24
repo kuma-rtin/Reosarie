@@ -15,3 +15,7 @@ services:
       - PYTHONUNBUFFERED=1
     volumes:
       - ./transcription-service:/app
+
+  whisper-server:
+    volumes:
+      - ./models/whisper_base_swissdial-spc/whisper_swissdial-spc.ggml:/server/models/whisper_swissdial-spc.ggml  # Mount local models directory

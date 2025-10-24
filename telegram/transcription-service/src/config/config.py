@@ -20,6 +20,14 @@ class ServiceConfig(BaseSettings):
     language: str = Field(default="de", alias="LANGUAGE")
     task: str = Field(default="transcribe", alias="TASK")
 
+    # Transcription service type: "local" or "remote"
+    transcription_service_type: str = Field(
+        default="remote", alias="TRANSCRIPTION_SERVICE_TYPE"
+    )
+    whisper_server_url: str = Field(
+        default="http://whisper-server:8080", alias="WHISPER_SERVER_URL"
+    )
+
     # Paths
     temp_dir: Path = Field(default=Path("./temp"), alias="TEMP_DIR")
     logs_dir: Path = Field(default=Path("./logs"), alias="LOGS_DIR")

@@ -1,0 +1,11 @@
+services:
+  whisper-server:
+    build:
+      context: . # ./model-server once we move this to parent dir
+      dockerfile: Dockerfile
+    container_name: whisper-server
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./models/whisper_base_swissdial-spc/whisper_swissdial-spc.ggml:/server/models/whisper_swissdial-spc.ggml  # Mount local models directory
+    restart: unless-stopped

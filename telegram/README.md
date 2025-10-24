@@ -1,12 +1,10 @@
 # 🎤🤖 Telegram Dialect Transcription Bot 
 
-This project is a containerized setup for a Telegram bot that transcribes Alemannic German speech to Standard German using Whisper. A customizable dialect dictionary will be integrated into the system to enhance transcription accuracy at a later point. The architecture consists of two main components, each running in its own container:
+This project is a containerized setup for a Telegram bot that transcribes Alemannic German speech to Standard German using Whisper. A customizable dialect dictionary will be integrated into the system to enhance transcription accuracy at a later point. The architecture consists of three main components, each running in its own container:
 
 1. **Telegram Bot**: Handles interactions with users on Telegram, receiving voice messages and sending transcription requests.
-2. **Transcription Service**: Processes audio files and communicates with the transcription model to generate transcriptions.
-
-Later, the architecture may be expanded to include:
-3. **Transcription Model**: A HuggingFace TGI or vLLM model that performs the actual transcription of audio data.
+2. **Transcription Service**: Processes audio files, handles pre/post-processing, and coordinates with the model server to generate transcriptions.
+3. **Whisper Server**: A dedicated whisper.cpp server that performs the actual transcription of audio data.
 
 ## 🎉 Features
 
@@ -46,8 +44,6 @@ telegram-dialect-bot/
 │   └── src/                   # Source code for the service
 │       ├── __init__.py
 │       ├── main.py
-│       ├── models.py
-│       ├── interfaces.py
 │       ├── api/               # API for the transcription service
 │       │   ├── __init__.py
 │       │   ├── routes.py
@@ -56,17 +52,22 @@ telegram-dialect-bot/
 │       │   ├── __init__.py
 │       │   ├── config.py
 │       │   └── logging.py
+│       ├── core/              # Core interfaces and models
+│       │   ├── interfaces.py
+│       │   └── models.py
 │       ├── services/          # Business logic services
 │       │   ├── __init__.py
 │       │   ├── dictionary.py
 │       │   ├── file.py
-│       │   └── transcription.py
+│       │   ├── transcription.py
+│       │   └── whisper_server_transcription.py
 │       └── utils/             # Utility modules
 │           ├── audio_processor.py
 │           └── memory_usage.py
-├── model-server/              # HuggingFace TGI model
-│   ├── Dockerfile             # Dockerfile for the TGI model
-│   └── config.json            # Configuration for the TGI model
+├── model-server/              # Whisper.cpp server
+│   ├── Dockerfile             # Dockerfile for the whisper server
+│   ├── docker-compose.yml     # Docker compose for standalone server
+│   └── models/                # Directory for model files (.ggml format)
 └── data/                      # Data files
     ├── dialect_dictionary.json # Dialect dictionary
     └── models/                # Directory for model files
@@ -101,7 +102,7 @@ telegram-dialect-bot/
    docker-compose -f docker-compose.yml -f docker-compose.dev.yml up --build
    ```
 
-## 🎤🤖 Usage
+## ✨💬 Usage
 
 1. Start a conversation with your bot on Telegram.
 2. Send `/start` to see the welcome message.
@@ -113,8 +114,10 @@ telegram-dialect-bot/
 ### Environment Variables
 
 - **TELEGRAM_BOT_TOKEN**: Your Telegram bot token from the [Telegram Bot Father](https://telegram.me/BotFather).
-- **MODEL_NAME**: The name of the Whisper model to use.
-- **ADAPTER_NAME**: The name of the PEFT adapter model to use (if any).
+- **TRANSCRIPTION_SERVICE_TYPE**: Type of transcription service to use (`remote` or `local`).
+- **WHISPER_SERVER_URL**: URL of the whisper-server (only used if service type is `remote`).
+- **MODEL_NAME**: The name of the Whisper model to use (only used if service type is `local`).
+- **ADAPTER_NAME**: The name of the PEFT adapter model to use (optional, only for `local` mode).
 - **DIALECT_DICTIONARY_PATH**: Path to the dialect dictionary JSON file.
 
 ### Dialect Dictionary
@@ -126,8 +129,9 @@ This is to be implemented properly. You will be able to enhance the accuracy of 
 ## 🙏 Acknowledgments
 
 - OpenAI Whisper for speech recognition.
+- whisper.cpp for efficient CPU/GPU inference.
 - python-telegram-bot for Telegram integration.
-- HuggingFace Transformers for model hosting.
+- HuggingFace Transformers for model support.
 - PEFT library for adapter support.
 - Docker and Docker Compose for containerization.
 - FastAPI for building the transcription API.

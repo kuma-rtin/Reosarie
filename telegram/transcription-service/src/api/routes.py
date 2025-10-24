@@ -7,7 +7,7 @@ from fastapi import APIRouter, UploadFile, HTTPException, Depends
 from fastapi.responses import JSONResponse
 
 from src.config import ServiceConfig, logger
-from src.services.transcription import WhisperTranscriptionService
+from src.core.interfaces import ITranscriptionService
 from src.services.file import FileUploadService
 from src.utils.audio_processor import WhisperAudioProcessor
 
@@ -16,7 +16,7 @@ from .schemas import HealthResponse, ModelInfoResponse
 
 def create_router(
     get_config: Callable[[], ServiceConfig],
-    get_transcription_service: Callable[[], WhisperTranscriptionService],
+    get_transcription_service: Callable[[], ITranscriptionService],
     get_audio_processor: Callable[[], WhisperAudioProcessor],
     get_file_service: Callable[[], FileUploadService],
 ) -> APIRouter:
@@ -47,18 +47,26 @@ def create_router(
         config: ServiceConfig = Depends(get_config),
     ):
         """Get information about the loaded model."""
-        return {
-            "model": config.model_name,
-            "adapter": config.adapter_name,
+        response = {
             "language": config.language,
             "sample_rate": config.sample_rate,
         }
+
+        if config.transcription_service_type.lower() == "remote":
+            response["service_type"] = "remote"
+            response["whisper_server_url"] = config.whisper_server_url
+        else:
+            response["service_type"] = "local"
+            response["model"] = config.model_name
+            response["adapter"] = config.adapter_name
+
+        return response
 
     @router.post("/transcribe")
     async def transcribe_audio(
         file: UploadFile,
         config: ServiceConfig = Depends(get_config),
-        transcription_service: WhisperTranscriptionService = Depends(
+        transcription_service: ITranscriptionService = Depends(
             get_transcription_service
         ),
         audio_processor: WhisperAudioProcessor = Depends(get_audio_processor),
@@ -110,14 +118,20 @@ def create_router(
 
             logger.info(f"Transcription completed in {processing_time:.2f}s")
 
+            response_data = {
+                "success": True,
+                "transcription": transcription,
+                "processing_time": processing_time,
+                "service_type": config.transcription_service_type,
+            }
+
+            # Add model info for local service
+            if config.transcription_service_type.lower() == "local":
+                response_data["model"] = config.model_name
+
             return JSONResponse(
                 status_code=200,
-                content={
-                    "success": True,
-                    "transcription": transcription,
-                    "processing_time": processing_time,
-                    "model": config.model_name,
-                },
+                content=response_data,
             )
 
         except HTTPException:
