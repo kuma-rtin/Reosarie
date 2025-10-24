@@ -9,7 +9,7 @@ import torch
 from transformers import WhisperProcessor, WhisperForConditionalGeneration
 
 from src.config import logger, ServiceConfig
-from src.interfaces import ITranscriptionService, IDictionaryRepository
+from src.core.interfaces import ITranscriptionService, IDictionaryRepository
 from src.utils.memory_usage import log_memory_usage
 
 

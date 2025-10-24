@@ -9,7 +9,7 @@ import librosa
 from pydub import AudioSegment
 
 from src.config import logger, ServiceConfig
-from src.interfaces import IAudioProcessor
+from src.core.interfaces import IAudioProcessor
 
 
 class WhisperAudioProcessor(IAudioProcessor):

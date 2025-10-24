@@ -5,7 +5,7 @@ from typing import Optional
 from pathlib import Path
 
 from src.config import logger
-from src.interfaces import IDictionaryRepository
+from src.core.interfaces import IDictionaryRepository
 
 
 class JsonDictionaryRepository(IDictionaryRepository):
