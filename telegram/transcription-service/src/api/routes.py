@@ -4,13 +4,12 @@ import time
 from typing import Callable
 
 from fastapi import APIRouter, UploadFile, HTTPException, Depends
-from fastapi.responses import JSONResponse
 
 from src.config import ServiceConfig, logger
 from src.core.interfaces import ITranscriptionService, IFileUploadService
 from src.utils.audio_processor import WhisperAudioProcessor
 
-from .schemas import HealthResponse, ModelInfoResponse
+from .schemas import HealthResponse, ModelInfoResponse, TranscriptionResponse
 
 
 def create_router(
@@ -37,31 +36,32 @@ def create_router(
     router = APIRouter()
 
     @router.get("/health", response_model=HealthResponse)
-    def health_check():
+    def health_check() -> HealthResponse:
         """Health check endpoint."""
-        return {"status": "healthy"}
+        return HealthResponse(status="healthy")
 
     @router.get("/model", response_model=ModelInfoResponse)
     def get_model_info(
         config: ServiceConfig = Depends(get_config),
-    ):
+    ) -> ModelInfoResponse:
         """Get information about the loaded model."""
-        response = {
-            "language": config.language,
-            "sample_rate": config.sample_rate,
-        }
-
         if config.transcription_service_type.lower() == "remote":
-            response["service_type"] = "remote"
-            response["whisper_server_url"] = config.whisper_server_url
+            return ModelInfoResponse(
+                service_type="remote",
+                language=config.language,
+                sample_rate=config.sample_rate,
+                whisper_server_url=config.whisper_server_url,
+            )
         else:
-            response["service_type"] = "local"
-            response["model"] = config.model_name
-            response["adapter"] = config.adapter_name
+            return ModelInfoResponse(
+                service_type="local",
+                language=config.language,
+                sample_rate=config.sample_rate,
+                model=config.model_name,
+                adapter=config.adapter_name,
+            )
 
-        return response
-
-    @router.post("/transcribe")
+    @router.post("/transcribe", response_model=TranscriptionResponse)
     async def transcribe_audio(
         file: UploadFile,
         config: ServiceConfig = Depends(get_config),
@@ -70,7 +70,7 @@ def create_router(
         ),
         audio_processor: WhisperAudioProcessor = Depends(get_audio_processor),
         file_service: IFileUploadService = Depends(get_file_service),
-    ):
+    ) -> TranscriptionResponse:
         """
         Transcribe an audio file.
 
@@ -82,7 +82,7 @@ def create_router(
             file_service: File upload service (injected)
 
         Returns:
-            JSON response with transcription result
+            TranscriptionResponse with transcription result
         """
         start_time = time.time()
         temp_file_path = None
@@ -117,22 +117,15 @@ def create_router(
 
             logger.info(f"Transcription completed in {processing_time:.2f}s")
 
-            response_data = {
-                "success": True,
-                "transcription": result.text,
-                "original_transcription": result.original_text,
-                "corrections": result.corrections,
-                "processing_time": processing_time,
-                "service_type": config.transcription_service_type,
-            }
-
-            # Add model info for local service
+            # Determine model name for response
+            model_name = None
             if config.transcription_service_type.lower() == "local":
-                response_data["model"] = config.model_name
+                model_name = config.model_name
 
-            return JSONResponse(
-                status_code=200,
-                content=response_data,
+            # Convert domain model to API response
+            return result.to_api_response(
+                service_type=config.transcription_service_type,
+                model=model_name,
             )
 
         except HTTPException:

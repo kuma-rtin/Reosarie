@@ -1,6 +1,6 @@
 """API response schemas."""
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class HealthResponse(BaseModel):
@@ -24,6 +24,13 @@ class TranscriptionResponse(BaseModel):
     """Transcription result response."""
 
     success: bool
-    transcription: str
-    processing_time: float
-    model: str
+    transcription: str = Field(..., description="Final corrected transcription text")
+    original_transcription: str = Field(
+        ..., description="Original transcription before corrections"
+    )
+    corrections: dict[str, str] = Field(
+        default_factory=dict, description="Dictionary of applied corrections"
+    )
+    processing_time: float = Field(..., description="Processing time in seconds")
+    service_type: str = Field(..., description="Type of transcription service used")
+    model: str | None = Field(None, description="Model name (for local service)")
