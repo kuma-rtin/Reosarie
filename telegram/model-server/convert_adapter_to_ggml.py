@@ -23,11 +23,13 @@ Usage:
         --adapter-name kuma-rtin/whisper_swissdial-spc \
         --save-dir ./models/whisper_base_swissdial-spc \
         --merged-model-dir whisper_swissdial-spc \
-        --conversion-utils-dir ./model_conversion_utils/
+        --conversion-utils-dir ./model_conversion_utils/ \
+        --cleanup
 """
 
 import argparse
 from pathlib import Path
+import shutil
 import subprocess
 
 import requests
@@ -83,6 +85,12 @@ def parse_args():
         type=str,
         default=CONVERSION_UTILS_DIR,
         help="Directory to save the conversion utility scripts.",
+    )
+    parser.add_argument(
+        "--cleanup",
+        action=argparse.BooleanOptionalAction,
+        default=False,
+        help="If set, temporary files and directories created during the process will be deleted after conversion. Only the final ggml model will be kept.",
     )
     return parser.parse_args()
 
@@ -243,6 +251,33 @@ def convert_peft_to_ggml(args, saved_model_path: Path) -> Path:
     return ggml_output_path
 
 
+def cleanup_temporary_files(
+    args, saved_model_path: Path, conversion_utils_dir: Path
+) -> None:
+    """
+    Remove temporary files and directories created during the conversion process.
+    Only keeps the final ggml model file.
+
+    Args:
+        args: Command-line arguments
+        saved_model_path: Path to the merged HuggingFace model directory
+        conversion_utils_dir: Path to the conversion utilities directory
+    """
+    print("\nCleaning up temporary files...")
+
+    # Remove the merged HuggingFace model directory
+    if saved_model_path.exists():
+        print(f"  Removing merged model directory: `{saved_model_path}`")
+        shutil.rmtree(saved_model_path)
+
+    # Remove the conversion utilities directory (conversion script + whisper repo)
+    if conversion_utils_dir.exists():
+        print(f"  Removing conversion utilities directory: `{conversion_utils_dir}`")
+        shutil.rmtree(conversion_utils_dir)
+
+    print("Cleanup completed!")
+
+
 def main():
     """Main function to convert and save the PEFT model."""
     args = parse_args()
@@ -259,6 +294,12 @@ def main():
     print(
         f"You can now use the converted ggml model with the merged adapter ({args.adapter_name}) with whisper.cpp or any other compatible tool."
     )
+
+    # Clean up temporary files if requested
+    if args.cleanup:
+        conversion_utils_dir = Path(args.conversion_utils_dir)
+        cleanup_temporary_files(args, saved_model_path, conversion_utils_dir)
+        print(f"\nFinal ggml model available at: `{ggml_output_path}`")
 
 
 if __name__ == "__main__":
