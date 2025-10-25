@@ -10,8 +10,6 @@ services:
         condition: service_healthy
     ports:
       - "5432:5432"
-    volumes:
-      - ./telegram-bot:/app  # Mount local folder to /app in container for development
 
   transcription-service:
     build:
@@ -32,9 +30,6 @@ services:
       timeout: 5s
       retries: 5
       start_period: 60s
-    volumes:
-      - ./transcription-service:/app  # Mount local folder to /app in container
-      - ./data:/app/data  # Mount data folder
 
   whisper-server:
     build:
@@ -50,6 +45,4 @@ services:
       timeout: 5s
       retries: 5
       start_period: 30s
-    volumes:
-      - ./model-server/models/whisper_base_swissdial-spc/whisper_swissdial-spc.ggml:/server/models/whisper_swissdial-spc.ggml  # Mount local models directory TODO later we should provide the possibility to automatically download and merge an adapter and convert to .ggml
     restart: unless-stopped

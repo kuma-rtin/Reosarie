@@ -7,15 +7,16 @@ services:
     environment:
       - PYTHONUNBUFFERED=1
     volumes:
-      - ./telegram-bot:/app
+      - ./telegram-bot:/app  # Mount source code for live reload
 
   transcription-service:
     command: ["uv", "run", "python", "-m", "uvicorn", "src.api:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
     environment:
       - PYTHONUNBUFFERED=1
     volumes:
-      - ./transcription-service:/app
+      - ./transcription-service:/app  # Mount source code for live reload
+      - ./data:/app/data  # Mount data folder
 
   whisper-server:
     volumes:
-      - ./models/whisper_base_swissdial-spc/whisper_swissdial-spc.ggml:/server/models/whisper_swissdial-spc.ggml  # Mount local models directory
+      - ./model-server/models/whisper_base_swissdial-spc/whisper_swissdial-spc.ggml:/server/models/whisper_swissdial-spc.ggml  # Mount local model for development
