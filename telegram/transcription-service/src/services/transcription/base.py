@@ -5,6 +5,7 @@ import numpy as np
 
 from src.config import logger
 from core.interfaces import IDictionaryRepository, ITranscriptionService
+from core.models import TranscriptionResult
 
 
 class TranscriptionService(ITranscriptionService, ABC):
@@ -17,7 +18,9 @@ class TranscriptionService(ITranscriptionService, ABC):
         pass
 
     @abstractmethod
-    async def transcribe(self, audio_data: np.ndarray, sample_rate: int) -> str:
+    async def transcribe(
+        self, audio_data: np.ndarray, sample_rate: int
+    ) -> TranscriptionResult:
         """Transcribe audio data to text."""
         pass
 
@@ -26,7 +29,7 @@ class TranscriptionService(ITranscriptionService, ABC):
         """Clean up resources used by the transcription service."""
         pass
 
-    def _apply_corrections(self, text: str) -> str:
+    def _apply_corrections(self, text: str) -> tuple[str, dict[str, str]]:
         """
         Apply dictionary-based corrections to transcribed text.
 
@@ -34,7 +37,7 @@ class TranscriptionService(ITranscriptionService, ABC):
             text: Original transcription
 
         Returns:
-            Corrected text
+            Tuple of (corrected text, corrections dictionary)
         """
         # Tokenize text
         words = self._tokenize(text)
@@ -60,7 +63,7 @@ class TranscriptionService(ITranscriptionService, ABC):
         # Apply additional post-processing rules
         corrected_text = self._apply_post_processing_rules(corrected_text)
 
-        return corrected_text
+        return corrected_text, corrections
 
     def _tokenize(self, text: str) -> list[str]:
         """Tokenize text into words."""

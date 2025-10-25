@@ -2,6 +2,7 @@
 
 import asyncio
 from concurrent.futures import ThreadPoolExecutor
+import time
 
 import numpy as np
 import torch
@@ -9,6 +10,7 @@ from transformers import WhisperProcessor, WhisperForConditionalGeneration
 
 from src.config import logger, ServiceConfig
 from src.core.interfaces import IDictionaryRepository
+from src.core.models import TranscriptionResult
 from src.utils.memory_usage import log_memory_usage
 
 from .base import TranscriptionService
@@ -52,7 +54,9 @@ class LocalWhisperTranscriptionService(TranscriptionService):
             logger.error(f"Failed to load model: {e}")
             raise
 
-    async def transcribe(self, audio_data: np.ndarray, sample_rate: int) -> str:
+    async def transcribe(
+        self, audio_data: np.ndarray, sample_rate: int
+    ) -> TranscriptionResult:
         """
         Transcribe audio data to text with dialect correction.
         Now async to allow concurrent processing of multiple requests.
@@ -62,8 +66,10 @@ class LocalWhisperTranscriptionService(TranscriptionService):
             sample_rate: Sample rate of the audio
 
         Returns:
-            Corrected transcription text
+            TranscriptionResult with corrected text and metadata
         """
+        start_time = time.time()
+
         # Get event loop for running CPU-bound work in thread pool
         loop = asyncio.get_event_loop()
 
@@ -78,9 +84,16 @@ class LocalWhisperTranscriptionService(TranscriptionService):
         )
 
         # Step 3: Post-processing
-        corrected_text = self._apply_corrections(transcription)
+        corrected_text, corrections = self._apply_corrections(transcription)
 
-        return corrected_text
+        processing_time = time.time() - start_time
+
+        return TranscriptionResult(
+            text=corrected_text,
+            original_text=transcription,
+            corrections=corrections,
+            processing_time=processing_time,
+        )
 
     def _process_audio(self, audio_data: np.ndarray, sample_rate: int):
         """

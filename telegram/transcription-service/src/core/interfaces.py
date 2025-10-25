@@ -7,12 +7,16 @@ from pathlib import Path
 from fastapi import UploadFile
 import numpy as np
 
+from .models import TranscriptionResult
+
 
 class ITranscriptionService(ABC):
     """Interface for transcription services."""
 
     @abstractmethod
-    async def transcribe(self, audio_data: np.ndarray, sample_rate: int) -> str:
+    async def transcribe(
+        self, audio_data: np.ndarray, sample_rate: int
+    ) -> TranscriptionResult:
         """Transcribe audio data to text."""
         pass
 

@@ -109,7 +109,7 @@ def create_router(
             audio_data = await audio_processor.process_audio_file(temp_file_path)
 
             # Transcribe
-            transcription = await transcription_service.transcribe(
+            result = await transcription_service.transcribe(
                 audio_data, config.sample_rate
             )
 
@@ -119,7 +119,9 @@ def create_router(
 
             response_data = {
                 "success": True,
-                "transcription": transcription,
+                "transcription": result.text,
+                "original_transcription": result.original_text,
+                "corrections": result.corrections,
                 "processing_time": processing_time,
                 "service_type": config.transcription_service_type,
             }

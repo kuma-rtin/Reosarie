@@ -1,6 +1,7 @@
 """Transcription service using remote Whisper server."""
 
 import io
+import time
 from typing import Optional
 
 import numpy as np
@@ -9,6 +10,7 @@ import soundfile as sf
 
 from src.config import logger, ServiceConfig
 from src.core.interfaces import IDictionaryRepository
+from src.core.models import TranscriptionResult
 
 from .base import TranscriptionService
 
@@ -58,7 +60,9 @@ class WhisperServerTranscriptionService(TranscriptionService):
                 "Transcription requests will fail until the server is available"
             )
 
-    async def transcribe(self, audio_data: np.ndarray, sample_rate: int) -> str:
+    async def transcribe(
+        self, audio_data: np.ndarray, sample_rate: int
+    ) -> TranscriptionResult:
         """
         Transcribe audio data by calling the remote Whisper server.
 
@@ -67,8 +71,10 @@ class WhisperServerTranscriptionService(TranscriptionService):
             sample_rate: Sample rate of the audio
 
         Returns:
-            Corrected transcription text
+            TranscriptionResult with corrected text and metadata
         """
+        start_time = time.time()
+
         # Step 1: Convert audio to WAV format for the server
         audio_bytes = self._convert_to_wav(audio_data, sample_rate)
 
@@ -76,9 +82,16 @@ class WhisperServerTranscriptionService(TranscriptionService):
         transcription = self._call_whisper_server(audio_bytes)
 
         # Step 3: Post-processing and corrections
-        corrected_text = self._apply_corrections(transcription)
+        corrected_text, corrections = self._apply_corrections(transcription)
 
-        return corrected_text
+        processing_time = time.time() - start_time
+
+        return TranscriptionResult(
+            text=corrected_text,
+            original_text=transcription,
+            corrections=corrections,
+            processing_time=processing_time,
+        )
 
     def _convert_to_wav(self, audio_data: np.ndarray, sample_rate: int) -> bytes:
         """
