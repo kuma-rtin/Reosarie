@@ -14,6 +14,8 @@ Requires:
 - peft (tested with version 0.17.1)
 - torch (tested with version 2.2.2)
 - numpy (tested with version 1.26.4)
+- scipy (tested with version 1.16.2)
+- bitsandbytes (if using 8-bit models, tested with version 0.42.0)
 - requests (tested with version 2.32.5)
 - git installed on the system for cloning the repository (will be called via subprocess)
 
