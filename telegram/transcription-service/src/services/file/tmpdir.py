@@ -10,8 +10,10 @@ from fastapi import UploadFile
 
 from src.config import logger
 
+from .base import FileUploadService
 
-class FileUploadService:
+
+class TmpDirFileUploadService(FileUploadService):
     """
     Service for managing file uploads and temporary file storage.
 
@@ -50,7 +52,7 @@ class FileUploadService:
             logger.error(f"Failed to initialize temp directory: {e}")
             raise
 
-    async def save_upload(self, file: UploadFile, prefix: str = "upload") -> Path:
+    async def save_file(self, file: UploadFile, prefix: str = "upload") -> Path:
         """
         Save an uploaded file to the temporary directory.
 
@@ -160,7 +162,7 @@ class FileUploadService:
 
         return deleted_count
 
-    def cleanup_directory(self, force: bool = False) -> bool:
+    def cleanup_all(self, force: bool = False) -> bool:
         """
         Remove the entire temporary directory.
 

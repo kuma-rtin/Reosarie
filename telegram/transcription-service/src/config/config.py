@@ -22,7 +22,9 @@ class ServiceConfig(BaseSettings):
 
     # Transcription service type: "local" or "remote"
     transcription_service_type: str = Field(
-        default="remote", alias="TRANSCRIPTION_SERVICE_TYPE"
+        default="remote",
+        description="Type of transcription service to use: 'local' or 'remote'. Be sure to configure the corresponding settings in the docker compose (e.g., depends_on).",
+        alias="TRANSCRIPTION_SERVICE_TYPE",
     )
     whisper_server_url: str = Field(
         default="http://whisper-server:8080", alias="WHISPER_SERVER_URL"

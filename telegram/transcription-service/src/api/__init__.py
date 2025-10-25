@@ -6,14 +6,14 @@ from typing import Optional
 from fastapi import FastAPI
 
 from src.config import ServiceConfig, logger, setup_logging
-from src.services.dictionary import JsonDictionaryRepository
-from src.services.file import FileUploadService
+from src.services.correction_dictionary import JsonDictionaryRepository
+from src.services.file import TmpDirFileUploadService
 from src.services.transcription import (
     LocalWhisperTranscriptionService,
     PeftWhisperTranscriptionService,
+    WhisperServerTranscriptionService,
 )
-from src.services.whisper_server_transcription import WhisperServerTranscriptionService
-from src.core.interfaces import ITranscriptionService
+from src.core.interfaces import ITranscriptionService, IFileUploadService
 from src.utils.audio_processor import WhisperAudioProcessor
 
 
@@ -22,7 +22,7 @@ _config: Optional[ServiceConfig] = None
 _transcription_service: Optional[ITranscriptionService] = None
 _audio_processor: Optional[WhisperAudioProcessor] = None
 _dictionary_repo: Optional[JsonDictionaryRepository] = None
-_file_service: Optional[FileUploadService] = None
+_file_service: Optional[IFileUploadService] = None
 
 
 # Dependency functions for FastAPI
@@ -61,7 +61,7 @@ def get_audio_processor() -> WhisperAudioProcessor:
     return _audio_processor
 
 
-def get_file_service() -> FileUploadService:
+def get_file_service() -> IFileUploadService:
     """
     FastAPI dependency to get the file upload service.
 
@@ -77,7 +77,7 @@ async def lifespan(app: FastAPI):
     """
     Manage application lifespan events.
 
-    This ensures all services (including the Whisper model) are initialized
+    This ensures all services are initialized
     exactly once during startup and cleaned up during shutdown.
     """
     global \
@@ -87,7 +87,6 @@ async def lifespan(app: FastAPI):
         _dictionary_repo, \
         _file_service
 
-    # Startup - Initialize services once
     logger.info("Starting transcription service...")
 
     # Load configuration
@@ -98,7 +97,7 @@ async def lifespan(app: FastAPI):
     _config.logs_dir.mkdir(exist_ok=True)
 
     # Initialize file upload service
-    _file_service = FileUploadService(_config.temp_dir)
+    _file_service = TmpDirFileUploadService(_config.temp_dir)
     _file_service.initialize()
 
     # Initialize dictionary repository
@@ -157,9 +156,9 @@ def create_app() -> FastAPI:
     """
     Create and configure the FastAPI application.
 
-    The lifespan context manager ensures the Whisper model and all services
-    are initialized once at startup and remain in memory for the lifetime
-    of the application.
+    The lifespan context manager ensures all services are initialized
+    once at startup and remain in memory for the lifetime of the
+    application.
     """
     # Import here to avoid circular dependency
     from .routes import create_router

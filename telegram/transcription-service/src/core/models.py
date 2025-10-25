@@ -29,19 +29,3 @@ class TranscriptionResult:
     def __post_init__(self):
         if self.timestamp is None:
             self.timestamp = datetime.now()
-
-
-@dataclass
-class AudioMetadata:
-    """Metadata for audio files."""
-
-    file_id: str
-    user_id: int
-    duration: Optional[int]
-    file_size: int
-    mime_type: Optional[str]
-    timestamp: datetime | None = None
-
-    def __post_init__(self):
-        if self.timestamp is None:
-            self.timestamp = datetime.now()

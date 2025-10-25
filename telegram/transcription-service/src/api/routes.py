@@ -7,8 +7,7 @@ from fastapi import APIRouter, UploadFile, HTTPException, Depends
 from fastapi.responses import JSONResponse
 
 from src.config import ServiceConfig, logger
-from src.core.interfaces import ITranscriptionService
-from src.services.file import FileUploadService
+from src.core.interfaces import ITranscriptionService, IFileUploadService
 from src.utils.audio_processor import WhisperAudioProcessor
 
 from .schemas import HealthResponse, ModelInfoResponse
@@ -18,13 +17,13 @@ def create_router(
     get_config: Callable[[], ServiceConfig],
     get_transcription_service: Callable[[], ITranscriptionService],
     get_audio_processor: Callable[[], WhisperAudioProcessor],
-    get_file_service: Callable[[], FileUploadService],
+    get_file_service: Callable[[], IFileUploadService],
 ) -> APIRouter:
     """
     Create the API router with dependency injection.
 
     This factory function receives the dependency providers and creates
-    routes that use them properly with FastAPI's Depends() system.
+    routes that use them with FastAPI's Depends() system.
 
     Args:
         get_config: Dependency function to get service configuration
@@ -70,7 +69,7 @@ def create_router(
             get_transcription_service
         ),
         audio_processor: WhisperAudioProcessor = Depends(get_audio_processor),
-        file_service: FileUploadService = Depends(get_file_service),
+        file_service: IFileUploadService = Depends(get_file_service),
     ):
         """
         Transcribe an audio file.
@@ -94,7 +93,7 @@ def create_router(
                 raise HTTPException(status_code=400, detail="No filename provided")
 
             # Save uploaded file using the file service
-            temp_file_path = await file_service.save_upload(file, prefix="upload")
+            temp_file_path = await file_service.save_file(file, prefix="upload")
 
             logger.info(f"Processing file: {file.filename}")
 

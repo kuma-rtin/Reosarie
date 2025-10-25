@@ -4,6 +4,7 @@ from abc import ABC, abstractmethod
 from typing import Optional
 from pathlib import Path
 
+from fastapi import UploadFile
 import numpy as np
 
 
@@ -56,4 +57,43 @@ class IAudioProcessor(ABC):
     @abstractmethod
     def shutdown(self) -> None:
         """Clean up resources used by the audio processor."""
+        pass
+
+
+class IFileUploadService(ABC):
+    """Interface for file upload services."""
+
+    @abstractmethod
+    def initialize(self) -> None:
+        """Initialize the temporary directory."""
+        pass
+
+    @abstractmethod
+    async def save_file(self, file: UploadFile, prefix: str = "upload") -> Path:
+        """Save uploaded file and return its path."""
+        pass
+
+    @abstractmethod
+    def delete_file(self, file_path: Path) -> bool:
+        """Delete a file that was previously saved."""
+        pass
+
+    @abstractmethod
+    def cleanup_all(self, force: bool = False) -> bool:
+        """Clean up all temporary files."""
+        pass
+
+    @abstractmethod
+    def cleanup_old_files(self, max_age_hours: Optional[int] = None) -> int:
+        """Clean up old files that were previously saved and are older than max_age_hours."""
+        pass
+
+    @abstractmethod
+    def get_file_count(self) -> int:
+        """Get the number of files currently in saved."""
+        pass
+
+    @abstractmethod
+    def shutdown(self) -> None:
+        """Clean up resources used by the file service."""
         pass

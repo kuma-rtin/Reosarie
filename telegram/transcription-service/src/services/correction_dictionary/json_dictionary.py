@@ -5,10 +5,11 @@ from typing import Optional
 from pathlib import Path
 
 from src.config import logger
-from src.core.interfaces import IDictionaryRepository
+
+from .base import DictionaryRepository
 
 
-class JsonDictionaryRepository(IDictionaryRepository):
+class JsonDictionaryRepository(DictionaryRepository):
     """JSON-based implementation of dialect dictionary repository."""
 
     def __init__(self, dictionary_path: Path):

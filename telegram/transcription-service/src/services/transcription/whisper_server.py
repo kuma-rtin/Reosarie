@@ -1,6 +1,5 @@
 """Transcription service using remote Whisper server."""
 
-import re
 import io
 from typing import Optional
 
@@ -9,10 +8,12 @@ import requests
 import soundfile as sf
 
 from src.config import logger, ServiceConfig
-from src.core.interfaces import ITranscriptionService, IDictionaryRepository
+from src.core.interfaces import IDictionaryRepository
+
+from .base import TranscriptionService
 
 
-class WhisperServerTranscriptionService(ITranscriptionService):
+class WhisperServerTranscriptionService(TranscriptionService):
     """Transcription service that calls a remote Whisper server (whisper.cpp)."""
 
     def __init__(
@@ -30,7 +31,7 @@ class WhisperServerTranscriptionService(ITranscriptionService):
             whisper_server_url: URL of the whisper-server (e.g., http://whisper-server:8080)
         """
         self.config = config
-        self.dictionary_repo = dictionary_repo
+        self._dictionary_repo = dictionary_repo
         self.whisper_server_url = whisper_server_url or "http://whisper-server:8080"
         self.inference_endpoint = f"{self.whisper_server_url}/inference"
 
@@ -38,6 +39,11 @@ class WhisperServerTranscriptionService(ITranscriptionService):
             f"Initialized WhisperServerTranscriptionService with server: {self.whisper_server_url}"
         )
         self._verify_server_connection()
+
+    @property
+    def dictionary_repo(self) -> IDictionaryRepository:
+        """Dictionary repository for dialect lookups."""
+        return self._dictionary_repo
 
     def _verify_server_connection(self) -> None:
         """Verify that the whisper server is reachable."""
@@ -144,71 +150,6 @@ class WhisperServerTranscriptionService(ITranscriptionService):
         except (KeyError, ValueError) as e:
             logger.error(f"Failed to parse whisper server response: {e}")
             raise RuntimeError(f"Invalid response from whisper server: {e}")
-
-    def _apply_corrections(self, text: str) -> str:
-        """
-        Apply dictionary-based corrections to transcribed text.
-
-        Args:
-            text: Original transcription
-
-        Returns:
-            Corrected text
-        """
-        # Tokenize text
-        words = self._tokenize(text)
-
-        # Look up potential corrections
-        try:
-            corrections = self.dictionary_repo.bulk_lookup(words)
-        except Exception as e:
-            logger.warning(f"Dictionary lookup failed: {e}, returning original text")
-            corrections = {}
-
-        # Apply corrections
-        corrected_text = text
-        for dialect_word, standard_word in corrections.items():
-            pattern = r"\b" + re.escape(dialect_word) + r"\b"
-            corrected_text = re.sub(
-                pattern, standard_word, corrected_text, flags=re.IGNORECASE
-            )
-
-        # Apply additional post-processing rules
-        corrected_text = self._apply_post_processing_rules(corrected_text)
-
-        return corrected_text
-
-    def _tokenize(self, text: str) -> list[str]:
-        """Tokenize text into words."""
-        # Remove punctuation for lookup
-        words = re.findall(r"\b\w+\b", text.lower())
-        return words
-
-    def _apply_post_processing_rules(self, text: str) -> str:
-        """
-        Apply rule-based post-processing to improve text quality.
-
-        Args:
-            text: Input text
-
-        Returns:
-            Processed text
-        """
-        # Capitalize first letter of sentences
-        text = ". ".join(s.capitalize() for s in text.split(". "))
-
-        # Fix common German-specific issues
-        text = self._fix_german_spelling(text)
-
-        # Remove duplicate spaces
-        text = re.sub(r"\s+", " ", text)
-
-        return text.strip()
-
-    def _fix_german_spelling(self, text: str) -> str:
-        """Apply German-specific spelling corrections."""
-        # TODO add spelling corrections
-        return text
 
     def shutdown(self) -> None:
         """Shutdown the service (no-op for HTTP client)."""
