@@ -152,7 +152,7 @@ class TranscriptionBot:
 
         except Exception as e:
             logger.error(f"Error processing {kind}: {e}")
-            await processing_msg.edit_text("❌ Jössos, an Fehlar! Bitte probiers nôml.")
+            await processing_msg.edit_text("❌ Jössos, an Fählar! Bitte probiers nôml.")
 
     async def _download_voice(
         self, message: Message, context: ContextTypes.DEFAULT_TYPE

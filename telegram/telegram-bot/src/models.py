@@ -1,3 +1,5 @@
+"""Data models for the Telegram bot."""
+
 from dataclasses import dataclass
 from typing import Any, Dict, Optional
 from datetime import datetime

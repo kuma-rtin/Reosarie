@@ -1,3 +1,5 @@
+"""Configuration settings for the Telegram bot."""
+
 from pathlib import Path
 from pydantic import Field
 from pydantic_settings import BaseSettings
