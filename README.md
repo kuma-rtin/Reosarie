@@ -61,6 +61,7 @@ reosarie/
 ├── telegram/                       # Telegram bot implementation with Docker setup and Transcription service
 │   ├── telegram-bot/               # Telegram bot service
 │   ├── transcription-service/      # Transcription service
+│   ├── whisper-server/             # Whisper server for transcription
 │   └── data/                       # Data for the bot (e.g., dialect dictionary)
 └── model_training/                 # Model training scripts
     └── fine_tune/                  # Fine-tuning scripts for Whisper with PEFT on Modal

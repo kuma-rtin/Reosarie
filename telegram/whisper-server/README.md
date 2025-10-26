@@ -1,4 +1,4 @@
-# Model Server
+# Whisper Server
 
 This directory contains a whisper.cpp server for running Whisper models with custom PEFT adapters. The server automatically downloads, merges, and converts Hugging Face models and adapters to the ggml format during the Docker build process.
 
