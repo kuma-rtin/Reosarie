@@ -19,12 +19,15 @@ Requires:
 - requests (tested with version 2.32.5)
 - git installed on the system for cloning the repository (will be called via subprocess)
 
+The required packages can be installed via uv with `uv sync` from the model-server directory (will use the uv.lock file to install the correct versions).
+Git can be installed via your system's package manager or from source.
+
 Usage:
     python convert_adapter_to_ggml.py \
         --model-name openai/whisper-base \
         --adapter-name kuma-rtin/whisper_swissdial-spc \
         --save-dir ./models/whisper_base_swissdial-spc \
-        --merged-model-dir whisper_swissdial-spc \
+        --model-output-name whisper_swissdial-spc \
         --conversion-utils-dir ./model_conversion_utils/ \
         --cleanup
 """
@@ -43,7 +46,7 @@ BASE_DIR = Path(__file__).resolve().parent
 MODEL_NAME = "openai/whisper-base"
 ADAPTER_NAME = "kuma-rtin/whisper_swissdial-spc"
 SAVE_DIR = BASE_DIR / "models/whisper_base_swissdial-spc"
-MERGED_MODEL_DIR = "whisper_swissdial-spc"
+MODEL_OUTPUT_NAME = "whisper_swissdial-spc"
 CONVERSION_UTILS_DIR = BASE_DIR / "model_conversion_utils/"
 
 # Path to the conversion script from whisper.cpp
@@ -77,10 +80,10 @@ def parse_args():
         help="Directory to save the merged model and the ggml model.",
     )
     parser.add_argument(
-        "--merged-model-dir",
+        "--model-output-name",
         type=str,
-        default=MERGED_MODEL_DIR,
-        help="Directory to save the merged HuggingFace model to.",
+        default=MODEL_OUTPUT_NAME,
+        help="Name to save the merged HuggingFace model as. Will also be used for the final ggml model file name.",
     )
     parser.add_argument(
         "--conversion-utils-dir",
@@ -167,7 +170,7 @@ def load_and_save_peft_for_conversion(args) -> Path:
     model_name = args.model_name
     adapter_name = args.adapter_name
     save_dir = Path(args.save_dir)
-    save_path = save_dir / args.merged_model_dir
+    save_path = save_dir / args.model_output_name
 
     if save_path.exists():
         print(

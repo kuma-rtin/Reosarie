@@ -1,5 +1,5 @@
 # Do not use the official whisper.cpp image as it does not support ARM64 architecture
-# 
+# This will build whisper.cpp from source to ensure compatibility and use an already converted model.
 FROM ubuntu:22.04
 
 # Install dependencies

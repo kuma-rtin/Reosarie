@@ -18,5 +18,8 @@ services:
       - ./data:/app/data  # Mount data folder
 
   whisper-server:
+    build:
+      context: ./model-server
+      dockerfile: Dockerfile.develop
     volumes:
       - ./model-server/models/whisper_base_swissdial-spc/whisper_swissdial-spc.ggml:/server/models/whisper_swissdial-spc.ggml  # Mount local model for development

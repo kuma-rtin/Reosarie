@@ -35,6 +35,10 @@ services:
     build:
       context: ./model-server
       dockerfile: Dockerfile
+      args:
+        - BASE_MODEL=openai/whisper-base
+        - ADAPTER_NAME=kuma-rtin/whisper_swissdial-spc
+        - MODEL_OUTPUT_NAME=whisper_swissdial-spc
     platform: linux/arm64
     container_name: whisper-server
     ports:
