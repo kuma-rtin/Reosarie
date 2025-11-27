@@ -12,9 +12,9 @@ The work here is an extension of my Master's thesis project on [Swiss German spe
 
 ## 📢 Updates
 - 🎓📄 Our paper on Swiss German speech translation has been accepted for IWSLT 2025 and was presented at the conference in August 2025: [Swiss German Speech Translation and the Curse of Multidialectality](https://aclanthology.org/2025.iwslt-1.15/).
-- 🇦🇹🇨🇭🇩🇪🇫🇷 The Swiss German/Alemannic speech translation models are being retrained on [Modal](https://modal.com/).
-- 🤗 An initial Whisper adapter is available on [Hugging Face](https://huggingface.co/kuma-rtin/whisper_swissdial-spc). More models will be published soon.
-- ✨💬 The Telegram bot is in development and its code is available in the [telegram](./telegram) folder. Model inference is currently done inside the transcription service container. Later, this will be moved to a separate model server.
+- 🇦🇹🇨🇭🇩🇪🇫🇷 The Swiss German speech translation models are being trained on [Modal](https://modal.com/), experimenting with different approaches and dataset compositions.
+- 🤗 An initial Whisper adapter is available on [Hugging Face](https://huggingface.co/kuma-rtin/whisper_swissdial-spc). Improved models will be published soon.
+- ✨💬 The Telegram bot is in development and its code is available in the [telegram](./telegram) folder. This is a work in progress: comprehensive tests, application observability, better post-processing etc. will be added soon.
 
 ## 🚀 Setup
 
